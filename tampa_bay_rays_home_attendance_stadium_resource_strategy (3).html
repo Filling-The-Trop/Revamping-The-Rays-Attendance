@@ -1,0 +1,3153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tampa Bay Rays Home Attendance &amp; Stadium Resource Strategy | BQUA2812</title>
+
+  <!-- Strictly Two Google Fonts: Cormorant Garamond (Display) + Sora (Body, Tables, UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              bg: '#070B14',
+              surface: '#0E1525',
+              elevated: '#141E33'
+            },
+            alabaster: {
+              bg: '#F6F4EE',
+              surface: '#FFFFFF',
+              subtle: '#EDEAE0'
+            },
+            champagne: {
+              base: '#C8A96A',
+              bright: '#D6B87A',
+              deep: '#9A742E'
+            },
+            columbia: {
+              dark: '#8FBCE6',
+              light: '#2B5B84'
+            },
+            ink: {
+              navy: '#0A1628',
+              muted: '#4B5A70'
+            }
+          },
+          fontFamily: {
+            display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Sora"', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --obs-bg: #070B14;
+      --obs-surface: #0E1525;
+      --obs-border: rgba(200, 169, 106, 0.24);
+      --ala-bg: #F6F4EE;
+      --ala-surface: #FFFFFF;
+      --ala-ink: #0A1628;
+      --ala-muted: #4B5A70;
+      --ala-border: rgba(10, 22, 40, 0.12);
+      --gold-dark: #D6B87A;
+      --gold-base: #C8A96A;
+      --gold-light: #9A742E;
+      --blue-dark: #8FBCE6;
+      --blue-light: #2B5B84;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    /* Enforce zero monospace fonts anywhere in the presentation */
+    html, body, button, input, select, textarea, code, kbd, pre, samp {
+      font-family: 'Sora', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--obs-bg);
+      color: var(--ala-ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Force lining + tabular numerals across display figures, tables, SVG text, KPIs, and timers */
+    .font-display,
+    .num,
+    table,
+    svg text,
+    .kpi-value,
+    .timer-value {
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+    }
+
+    .font-display {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      letter-spacing: -0.015em;
+    }
+
+    h1, h2, h3, h4, .slide-title, .card-title, .eyebrow {
+      text-wrap: balance;
+    }
+
+    p, li, .subtitle, .caption, .body-copy {
+      text-wrap: pretty;
+    }
+
+    /* Top 2px Champagne Gold Progress Hairline */
+    #top-progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(200, 169, 106, 0.18);
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    #top-progress-fill {
+      height: 100%;
+      width: 8.333%;
+      background: linear-gradient(90deg, #C8A96A 0%, #E7CE99 100%);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Overlap-Proof 3-Row Full-Viewport Slide Grid */
+    #deck-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(16px, 2.2vh, 28px) clamp(24px, 3.2vw, 52px) clamp(56px, 6.8vh, 70px);
+      overflow: hidden;
+      opacity: 0;
+      transition: padding-bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.bar-hidden .slide {
+      padding-bottom: clamp(16px, 2.2vh, 26px);
+    }
+
+    .slide.active {
+      display: grid;
+      opacity: 1;
+      animation: slideFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide-dark {
+      background: radial-gradient(circle at 84% 12%, rgba(43, 91, 132, 0.20) 0%, rgba(7, 11, 20, 0) 46%),
+                  linear-gradient(155deg, #070B14 0%, #0A1120 62%, #060911 100%);
+      color: #F4F1EA;
+    }
+
+    .slide-light {
+      background-color: var(--ala-bg);
+      color: var(--ala-ink);
+    }
+
+    .slide-header {
+      grid-row: 1;
+      min-width: 0;
+    }
+
+    .slide-body {
+      grid-row: 2;
+      min-height: 0;
+      min-width: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(10px, 1.4vh, 16px) 0 clamp(8px, 1.1vh, 12px) 0;
+    }
+
+    .slide-footer {
+      grid-row: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 9px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      min-width: 0;
+    }
+
+    .slide-dark .slide-footer {
+      border-top: 1px solid var(--obs-border);
+      color: rgba(214, 184, 122, 0.78);
+    }
+
+    .slide-light .slide-footer {
+      border-top: 1px solid var(--ala-border);
+      color: var(--ala-muted);
+    }
+
+    /* Solid Architectural Cards (Zero background bleed-through or vertical seams) */
+    .card-dark {
+      background-color: #0E1525;
+      border: 1px solid rgba(200, 169, 106, 0.24);
+      border-radius: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-light {
+      background-color: #FFFFFF;
+      border: 1px solid rgba(10, 22, 40, 0.12);
+      border-radius: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Tableau Dashboard Image Frames */
+    .tableau-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      background: #FFFFFF;
+      border: 1px solid rgba(10, 22, 40, 0.14);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(10, 22, 40, 0.05);
+    }
+
+    .tableau-frame img.tableau-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      cursor: zoom-in;
+    }
+
+    .tableau-frame.has-img img.tableau-img {
+      display: block;
+    }
+
+    .tableau-frame.has-img .tableau-fallback-ui {
+      display: none;
+    }
+
+    .tableau-frame .frame-tools {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: none;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .tableau-frame.has-img:hover .frame-tools,
+    .tableau-frame.has-img:focus-within .frame-tools {
+      display: flex;
+    }
+
+    /* Slide 8 Scrollable Viewport Wrapper Holding Explicit 850px Fixed-Height Tableau Container */
+    #story-scroll-shell {
+      position: relative;
+      width: 100%;
+      flex: 1 1 0%;
+      min-height: 260px;
+      background: #FFFFFF;
+      border: 1px solid rgba(10, 22, 40, 0.14);
+      border-radius: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      box-shadow: 0 10px 28px rgba(10, 22, 40, 0.06);
+    }
+
+    /* Professor Shokoohyar's Explicit Pixel Dimension Fix (width: 100%; height: 850px;) */
+    #story-iframe-box {
+      width: 100%;
+      height: 850px;
+      position: relative;
+      background: #FFFFFF;
+    }
+
+    #tableau-story-iframe {
+      width: 100%;
+      height: 850px;
+      border: 0;
+      display: block;
+      background: #FFFFFF;
+    }
+
+    /* Slide 5 Smooth SVG Arc Transition */
+    #capacity-arc-fill {
+      transition: stroke-dashoffset 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom Range Sliders (Slide 11 Light Theme) */
+    input[type="range"].alabaster-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(10, 22, 40, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].alabaster-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0A1628;
+      border: 2.5px solid #D6B87A;
+      box-shadow: 0 2px 6px rgba(10, 22, 40, 0.28);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].alabaster-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].alabaster-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0A1628;
+      border: 2.5px solid #D6B87A;
+      box-shadow: 0 2px 6px rgba(10, 22, 40, 0.28);
+      cursor: pointer;
+    }
+
+    /* Floating Frosted-Glass Bottom Control Dock */
+    #bottom-dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(200, 169, 106, 0.30);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.40);
+      color: #F4F1EA;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+    }
+
+    body.bar-hidden #bottom-dock {
+      transform: translate(-50%, 160%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle Bottom-Center Hover Trigger & Restore Pill When Dock Is Hidden */
+    #restore-bar-zone {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 36px;
+      z-index: 44;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+    }
+
+    body.bar-hidden #restore-bar-zone {
+      display: flex;
+    }
+
+    #btn-restore-bar-pill {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      background: rgba(7, 11, 20, 0.86);
+      color: #D6B87A;
+      border: 1px solid rgba(200, 169, 106, 0.38);
+      backdrop-filter: blur(10px);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    #restore-bar-zone:hover #btn-restore-bar-pill,
+    #btn-restore-bar-pill:focus {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .key-hint {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #D6B87A;
+      margin-left: 4px;
+    }
+
+    /* Slide-Over 4-Tab Presenter Console */
+    #presenter-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(530px, 96vw);
+      background: #090F1D;
+      border-left: 1px solid rgba(200, 169, 106, 0.28);
+      color: #F4F1EA;
+      z-index: 55;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -24px 0 64px rgba(0, 0, 0, 0.58);
+    }
+
+    #presenter-drawer.open {
+      transform: translateX(0);
+    }
+
+    /* Promotion Filter Dimming */
+    .promo-day-row {
+      transition: opacity 0.2s ease;
+    }
+
+    .promo-day-row.is-dimmed {
+      opacity: 0.24;
+    }
+
+    /* Subtle Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(143, 188, 230, 0.30);
+      border-radius: 999px;
+    }
+
+    /* Print-Only Elements Hidden on Screen */
+    .print-only {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       PRINT / PDF STYLESHEET: EXACT 12 LANDSCAPE LETTER PAGES FOR CANVAS
+       ===================================================================== */
+    @media print {
+      @page {
+        size: letter landscape;
+        margin: 0;
+      }
+
+      html, body {
+        width: 11in !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      #top-progress-track,
+      #bottom-dock,
+      #restore-bar-zone,
+      #presenter-drawer,
+      #grid-modal,
+      #lightbox-modal,
+      #story-fullscreen-modal,
+      #toast-banner,
+      .no-print,
+      .frame-tools,
+      #story-live-wrap {
+        display: none !important;
+      }
+
+      .print-only {
+        display: flex !important;
+      }
+
+      #deck-stage {
+        position: static !important;
+        width: 11in !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .slide {
+        position: relative !important;
+        display: grid !important;
+        opacity: 1 !important;
+        animation: none !important;
+        width: 11in !important;
+        height: 8.5in !important;
+        padding: 0.32in 0.46in 0.26in 0.46in !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .slide:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      .slide-body {
+        overflow: hidden !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP 2PX CHAMPAGNE GOLD PROGRESS LINE -->
+  <div id="top-progress-track" class="no-print" aria-hidden="true">
+    <div id="top-progress-fill"></div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN 12-SLIDE STAGE
+       ===================================================================== -->
+  <main id="deck-stage" aria-label="Tampa Bay Rays Home Attendance Strategy Presentation">
+
+    <!-- ===================================================================
+         SLIDE 1 (OBSIDIAN DARK): COVER & CLIENT REQUEST
+         =================================================================== -->
+    <section class="slide slide-dark active" data-slide="1" data-title="Cover &amp; Client Request">
+      <header class="slide-header flex items-center justify-between border-b border-[#C8A96A]/25 pb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-[#D6B87A] shrink-0"></span>
+          <span class="eyebrow text-[11px] font-medium uppercase tracking-[0.16em] text-[#D6B87A] truncate">
+            Seton Hall University · Stillman School of Business · BQUA2812
+          </span>
+        </div>
+        <span class="num text-[11px] font-medium tracking-[0.06em] text-[#8FBCE6] shrink-0">
+          Professor Shokoohyar · November 30, 2026
+        </span>
+      </header>
+
+      <div class="slide-body justify-between gap-4">
+        <div class="my-auto max-w-[1040px]">
+          <div class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full border border-[#C8A96A]/35 bg-[#0E1525] mb-4">
+            <span class="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A]">
+              Client Request &amp; Executive Consulting Brief
+            </span>
+            <span class="text-[#8FBCE6]/50">·</span>
+            <span class="num text-[10.5px] font-medium text-slate-300">
+              20-Minute Presentation · 8 Presenters
+            </span>
+          </div>
+
+          <h1 class="slide-title font-display text-[clamp(36px,4.8vw,60px)] leading-[1.04] font-semibold text-white mb-4">
+            Tampa Bay Rays Home Attendance &amp; <em class="italic font-normal text-[#D6B87A]">Stadium Resource Strategy</em>
+          </h1>
+
+          <p class="subtitle text-[clamp(13.5px,1.35vw,16.5px)] leading-relaxed text-slate-300 max-w-[880px] font-light">
+            Client Isaiah Mercado (Rays Business Operations) engaged our seven-partner consulting team to examine four stacked seasons of observed home attendance to guide seating resources, promotion timing, and a measurable weekday pilot.
+          </p>
+
+          <div class="mt-5 w-20 h-[2px] bg-[#C8A96A]"></div>
+        </div>
+
+        <!-- 4-Metric Anchor Strip -->
+        <div class="grid grid-cols-4 gap-3.5 shrink-0">
+          <div class="card-dark px-4 py-3.5">
+            <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8FBCE6] mb-1">Stacked Sample</div>
+            <div class="kpi-value font-display text-[clamp(28px,2.8vw,38px)] font-semibold text-white leading-none">324</div>
+            <div class="text-[11px] text-slate-400 mt-1">Observed Home Games</div>
+          </div>
+
+          <div class="card-dark px-4 py-3.5">
+            <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8FBCE6] mb-1">Seasons Studied</div>
+            <div class="kpi-value font-display text-[clamp(28px,2.8vw,38px)] font-semibold text-white leading-none">4</div>
+            <div class="num text-[11px] text-slate-400 mt-1">2022-2024 &amp; 2026 (81 Each)</div>
+          </div>
+
+          <div class="card-dark px-4 py-3.5">
+            <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D6B87A] mb-1">Promotion Records</div>
+            <div class="kpi-value font-display text-[clamp(28px,2.8vw,38px)] font-semibold text-[#D6B87A] leading-none">80</div>
+            <div class="text-[11px] text-slate-400 mt-1">Documented Promotion Games</div>
+          </div>
+
+          <div class="card-dark px-4 py-3.5">
+            <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8FBCE6] mb-1">Reference Capacity</div>
+            <div class="kpi-value font-display text-[clamp(28px,2.8vw,38px)] font-semibold text-white leading-none">25,025</div>
+            <div class="text-[11px] text-slate-400 mt-1">Upper Deck Closed (MLB Ref.)</div>
+          </div>
+        </div>
+
+        <!-- Presenter Roster Strip (Consulting Partners Strictly Alphabetical by Last Name) -->
+        <div class="grid grid-cols-12 gap-3.5 shrink-0">
+          <div class="col-span-3 card-dark px-4 py-2.5 border-l-2 border-l-[#D6B87A]">
+            <div class="eyebrow text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A]">Client</div>
+            <div class="font-display text-[19px] font-semibold text-white leading-tight mt-0.5">Isaiah Mercado</div>
+          </div>
+          <div class="col-span-9 card-dark px-4 py-2.5">
+            <div class="eyebrow text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[#8FBCE6]">Consulting Partners (7 Members)</div>
+            <div class="text-[12px] font-normal text-slate-200 leading-snug mt-0.5">
+              Michael Criscione · Christopher Kennedy · Scott Kirwin · Peter Kotowski · Justin Loretz · Alexander Puente-Duany · Gianluca Trimboli
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">01 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 2 (GALLERY ALABASTER): BUSINESS QUESTION & CONSULTING SCOPE
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="2" data-title="Business Question &amp; Consulting Scope">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            01 / Business Question &amp; Mandate
+          </div>
+          <h2 class="slide-title font-display text-[clamp(26px,3vw,36px)] leading-tight font-semibold text-[#0A1628]">
+            Business Question &amp; Consulting Scope
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-white border border-[#0A1628]/12 text-[#2B5B84] shrink-0">
+          Descriptive Foundation &amp; Decision Design
+        </span>
+      </header>
+
+      <div class="slide-body justify-between gap-4">
+        <div class="rounded-xl bg-[#070B14] text-white px-7 py-5 border-l-[4px] border-l-[#D6B87A] shadow-sm">
+          <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B87A] mb-2">
+            Core Consulting Question
+          </div>
+          <p class="font-display text-[clamp(22px,2.4vw,30px)] leading-[1.3] font-medium text-white">
+            "How does Tampa Bay Rays home attendance vary across seasons and game conditions, and where should management test <em class="italic text-[#D6B87A]">targeted promotions and seating resources</em>?"
+          </p>
+        </div>
+
+        <!-- 3 Consulting Pillars -->
+        <div class="grid grid-cols-3 gap-4 flex-1 min-h-0 items-stretch">
+          <div class="card-light p-5 flex flex-col justify-between border-t-[3px] border-t-[#0A1628]">
+            <div>
+              <div class="num text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-2">Pillar 01</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-[#0A1628] leading-snug mb-2">
+                Season Trends
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-[#4B5A70]">
+                Stack four complete 81-game seasons on shared axes to separate year-to-year attendance shifts from flat within-season trends across the schedule.
+              </p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-[#0A1628]/10 text-[11.5px] font-medium text-[#2B5B84]">
+              Output: Dashboard 1 &amp; Linear Trend Summary
+            </div>
+          </div>
+
+          <div class="card-light p-5 flex flex-col justify-between border-t-[3px] border-t-[#2B5B84]">
+            <div>
+              <div class="num text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-2">Pillar 02</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-[#0A1628] leading-snug mb-2">
+                Game Context
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-[#4B5A70]">
+                Compare day-of-week turnout and recurring visiting opponents under a uniform six-game rule to distinguish busy weekend dates from quieter midweek slots.
+              </p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-[#0A1628]/10 text-[11.5px] font-medium text-[#2B5B84]">
+              Output: Dashboard 2 &amp; Reference Capacity Check
+            </div>
+          </div>
+
+          <div class="card-light p-5 flex flex-col justify-between border-t-[3px] border-t-[#9A742E]">
+            <div>
+              <div class="num text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-2">Pillar 03</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-[#0A1628] leading-snug mb-2">
+                Promotion Distribution
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-[#4B5A70]">
+                Audit how documented promotions cluster by day of week, then establish transparent break-even thresholds for a controlled Monday-Thursday test.
+              </p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-[#0A1628]/10 text-[11.5px] font-medium text-[#2B5B84]">
+              Output: Dashboard 3 &amp; Break-Even Scenario Tool
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#EDEAE0] border border-[#0A1628]/12 px-5 py-3 flex items-center justify-between gap-4 shrink-0">
+          <p class="body-copy text-[12.5px] text-[#0A1628] font-medium">
+            <strong class="font-semibold text-[#9A742E]">Client-Consultant Discipline:</strong> Historical averages identify where Isaiah's operations team should test, kept strictly separate from causal revenue promises or game-level predictions.
+          </p>
+          <span class="text-[11px] font-semibold text-[#2B5B84] shrink-0">Observed Evidence First</span>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">02 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 3 (GALLERY ALABASTER): DATA ARCHITECTURE & METHODOLOGY
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="3" data-title="Data Architecture &amp; Methodology">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            02 / Dataset Integrity &amp; Course Methods
+          </div>
+          <h2 class="slide-title font-display text-[clamp(26px,3vw,36px)] leading-tight font-semibold text-[#0A1628]">
+            Data Architecture &amp; Methodology
+          </h2>
+        </div>
+        <span class="num text-[11px] font-semibold px-3 py-1 rounded-full bg-white border border-[#0A1628]/12 text-[#2B5B84] shrink-0">
+          324 Stacked Home Games · 4 Seasons
+        </span>
+      </header>
+
+      <div class="slide-body">
+        <div class="grid grid-cols-12 gap-5 flex-1 min-h-0 items-stretch">
+          <!-- Left Column: Stacked Dataset Summary -->
+          <div class="col-span-6 flex flex-col justify-between gap-3.5 min-h-0">
+            <div class="card-light overflow-hidden flex-1 flex flex-col">
+              <div class="bg-[#070B14] text-white px-5 py-3 flex items-center justify-between">
+                <span class="card-title text-[11px] font-semibold uppercase tracking-[0.14em]">Stacked Baseball-Reference Dataset</span>
+                <span class="num text-[11px] font-semibold text-[#D6B87A]">81 Games / Season</span>
+              </div>
+              <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                <table class="w-full border-collapse text-left text-[13px]">
+                  <thead>
+                    <tr class="border-b border-[#0A1628]/15 text-[10.5px] uppercase tracking-[0.1em] text-[#4B5A70]">
+                      <th class="pb-2 font-semibold">Season</th>
+                      <th class="pb-2 text-right font-semibold">Home Games</th>
+                      <th class="pb-2 text-right font-semibold">Avg. Attendance</th>
+                      <th class="pb-2 text-right font-semibold">Venue Scope</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#0A1628]/10 num">
+                    <tr>
+                      <td class="py-2 font-semibold text-[#0A1628]">2022</td>
+                      <td class="py-2 text-right">81</td>
+                      <td class="py-2 text-right font-semibold text-[#2B5B84]">13,927</td>
+                      <td class="py-2 text-right text-[#4B5A70]">Tropicana Field</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 font-semibold text-[#0A1628]">2023</td>
+                      <td class="py-2 text-right">81</td>
+                      <td class="py-2 text-right font-semibold text-[#2B5B84]">17,781</td>
+                      <td class="py-2 text-right text-[#4B5A70]">Tropicana Field</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 font-semibold text-[#0A1628]">2024</td>
+                      <td class="py-2 text-right">81</td>
+                      <td class="py-2 text-right font-semibold text-[#2B5B84]">16,515</td>
+                      <td class="py-2 text-right text-[#4B5A70]">Tropicana Field</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 font-semibold text-[#0A1628]">2026</td>
+                      <td class="py-2 text-right">81</td>
+                      <td class="py-2 text-right font-semibold text-[#2B5B84]">17,469</td>
+                      <td class="py-2 text-right text-[#4B5A70]">Tropicana Field</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="space-y-2 text-[12px] text-[#4B5A70] pt-2 border-t border-[#0A1628]/10">
+                  <p class="body-copy">
+                    <strong class="text-[#0A1628]">Venue Exclusion:</strong> 2025 is excluded because home games moved temporarily to smaller Steinbrenner Field.
+                  </p>
+                  <p class="body-copy">
+                    <strong class="text-[#0A1628]">Core Fields Analyzed:</strong> Season Game Number, Attendance, Opponent, Weekday, and Documented Promotion (franchise codes normalized to ATH).
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: BQUA2812 Quantitative Methods + Documentation Rule -->
+          <div class="col-span-6 flex flex-col justify-between gap-3.5 min-h-0">
+            <div class="card-light p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-1">
+                  BQUA2812 Quantitative Toolkit
+                </div>
+                <h3 class="card-title font-display text-[23px] font-semibold text-[#0A1628] mb-3">
+                  Four Quantitative Methods Applied
+                </h3>
+                <div class="space-y-2.5">
+                  <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 px-3.5 py-2.5">
+                    <div class="card-title text-[12.5px] font-semibold text-[#0A1628]">1. Descriptive Group Comparisons</div>
+                    <p class="body-copy text-[11.5px] text-[#4B5A70] mt-0.5">Compare group means alongside game counts so unequal schedule frequencies never distort comparisons.</p>
+                  </div>
+                  <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 px-3.5 py-2.5">
+                    <div class="card-title text-[12.5px] font-semibold text-[#0A1628]">2. Within-Season Linear Trend Modeling</div>
+                    <p class="body-copy text-[11.5px] text-[#4B5A70] mt-0.5">Fit separate linear trend lines by season across Season Game Number to evaluate in-season drift.</p>
+                  </div>
+                  <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 px-3.5 py-2.5">
+                    <div class="card-title text-[12.5px] font-semibold text-[#0A1628]">3. Uniform 6-Game Opponent Eligibility Rule</div>
+                    <p class="body-copy text-[11.5px] text-[#4B5A70] mt-0.5">Apply a six-game minimum strictly to opponent rankings without removing games from master totals.</p>
+                  </div>
+                  <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 px-3.5 py-2.5">
+                    <div class="card-title text-[12.5px] font-semibold text-[#0A1628]">4. Break-Even Sensitivity Modeling</div>
+                    <p class="body-copy text-[11.5px] text-[#4B5A70] mt-0.5">Translate incremental promotion cost and per-fan net contribution into clear pilot decision thresholds.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[#070B14] text-white px-5 py-3.5 border-l-[4px] border-l-[#D6B87A] shrink-0">
+              <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A] mb-0.5">
+                Documentation Standard
+              </div>
+              <p class="body-copy text-[12px] leading-relaxed text-slate-200">
+                "No Promotion Documented" is kept strictly distinct from "No Promotion": blank records indicate unconfirmed public documentation, not proof that zero offers occurred.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">03 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 4 (GALLERY ALABASTER): ATTENDANCE ACROSS SEASONS (DASHBOARD 1)
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="4" data-title="Attendance Across Seasons">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            03 / Tableau Dashboard 1: Attendance Overview
+          </div>
+          <h2 class="slide-title font-display text-[clamp(26px,3vw,36px)] leading-tight font-semibold text-[#0A1628]">
+            Attendance Across Seasons
+          </h2>
+        </div>
+        <span class="num text-[11px] font-semibold px-3 py-1 rounded-full bg-white border border-[#0A1628]/12 text-[#2B5B84] shrink-0">
+          324 Games · 4 Seasonal Trend Lines
+        </span>
+      </header>
+
+      <div class="slide-body">
+        <div class="grid grid-cols-12 gap-5 flex-1 min-h-0">
+          <!-- Primary Stage: Dashboard 1 PNG -->
+          <div class="col-span-8 flex flex-col min-h-0">
+            <div class="tableau-frame flex-1" data-slot-id="dash1" data-default-src="images/dashboard-1-overview.png" data-caption="Tableau Dashboard 1: Attendance Overview (2022-2024 &amp; 2026)">
+              <img class="tableau-img" alt="Tableau Dashboard 1: Attendance Trends by Season and Average Home Attendance by Season" />
+              <div class="frame-tools no-print">
+                <button type="button" class="btn-zoom-frame px-2.5 py-1 rounded-md bg-[#070B14] text-[#D6B87A] text-[11px] font-semibold shadow">Zoom</button>
+                <button type="button" class="btn-pick-png px-2.5 py-1 rounded-md bg-white border border-[#0A1628]/20 text-[#0A1628] text-[11px] font-semibold shadow">Load PNG</button>
+              </div>
+              <div class="tableau-fallback-ui text-center p-6 max-w-md">
+                <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-2">Tableau Dashboard 1 Export</div>
+                <div class="font-display text-2xl font-semibold text-[#0A1628] mb-1.5">Attendance Overview</div>
+                <p class="caption text-xs text-[#4B5A70] mb-4">
+                  Loads automatically from <strong class="text-[#0A1628]">images/dashboard-1-overview.png</strong>. To preview locally, select your exported PNG below.
+                </p>
+                <button type="button" class="btn-pick-png no-print px-4 py-2 rounded-full bg-[#070B14] text-[#D6B87A] text-xs font-semibold hover:brightness-110 transition">
+                  Select Local PNG
+                </button>
+              </div>
+              <input type="file" accept="image/*" class="hidden local-file-input" />
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-[#4B5A70]">
+              <span>Source: Tableau Export (Attendance Overview) · Click chart to enlarge</span>
+              <span class="num font-medium text-[#2B5B84]">X-Axis: Season Game Number</span>
+            </div>
+          </div>
+
+          <!-- Compact Insight Rail -->
+          <div class="col-span-4 flex flex-col justify-between gap-3.5 min-h-0">
+            <div class="card-light p-4">
+              <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-2.5">
+                Verified Season Averages
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 num">
+                <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 px-3 py-2">
+                  <div class="text-[10.5px] font-semibold text-[#4B5A70]">2022 Season</div>
+                  <div class="font-display text-[24px] font-semibold text-[#0A1628] leading-tight">13,927</div>
+                </div>
+                <div class="rounded-lg bg-[#F6F4EE] border border-[#9A742E]/35 px-3 py-2">
+                  <div class="text-[10.5px] font-semibold text-[#9A742E]">2023 Peak Avg.</div>
+                  <div class="font-display text-[24px] font-semibold text-[#0A1628] leading-tight">17,781</div>
+                </div>
+                <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 px-3 py-2">
+                  <div class="text-[10.5px] font-semibold text-[#4B5A70]">2024 Season</div>
+                  <div class="font-display text-[24px] font-semibold text-[#0A1628] leading-tight">16,515</div>
+                </div>
+                <div class="rounded-lg bg-[#F6F4EE] border border-[#2B5B84]/35 px-3 py-2">
+                  <div class="text-[10.5px] font-semibold text-[#2B5B84]">2026 Season</div>
+                  <div class="font-display text-[24px] font-semibold text-[#0A1628] leading-tight">17,469</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-light p-4 flex-1 flex flex-col justify-center">
+              <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#2B5B84] mb-1">
+                Within-Season Trend Fit
+              </div>
+              <h3 class="card-title font-display text-[20px] font-semibold text-[#0A1628] mb-1.5">
+                Weak In-Season Slopes (2026 R&sup2; &asymp; 0.019)
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-[#4B5A70]">
+                All four linear trend lines stay nearly flat across Season Game Number compared with wide game-to-game dispersion. Even the steepest line (2026) accounts for roughly 1.9% of attendance variation.
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-[#070B14] text-white p-4 border-l-[3px] border-l-[#D6B87A]">
+              <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A] mb-1">
+                Why Context Matters Next
+              </div>
+              <p class="body-copy text-[12px] leading-relaxed text-slate-200">
+                Season averages shift year to year without a steady climb, pointing directly to game-level context (day of week, visiting opponent, and promotions) as the primary focus.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">04 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 5 (OBSIDIAN DARK): CAPACITY & RESOURCE PLANNING (ALL 7 DAYS)
+         =================================================================== -->
+    <section class="slide slide-dark" data-slide="5" data-title="Capacity &amp; Resource Planning">
+      <header class="slide-header flex items-end justify-between border-b border-[#C8A96A]/25 pb-3 gap-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A] mb-1">
+            04 / Interactive Seating Reference Explorer
+          </div>
+          <h2 class="slide-title font-display text-[clamp(25px,2.9vw,35px)] leading-tight font-semibold text-white">
+            Capacity &amp; Resource Planning
+          </h2>
+        </div>
+
+        <!-- Reference Configuration Toggle -->
+        <div class="no-print inline-flex items-center gap-1 p-1 rounded-full bg-[#0E1525] border border-[#C8A96A]/30 shrink-0" role="group" aria-label="Reference Capacity Configuration">
+          <button type="button" class="cap-config-btn px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#D6B87A] text-[#070B14] transition" data-cap="25025">
+            Reference Capacity, Upper Deck Closed (25,025)
+          </button>
+          <button type="button" class="cap-config-btn px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-slate-300 hover:text-white transition" data-cap="31042">
+            Expanded Configuration (31,042)
+          </button>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="grid grid-cols-12 gap-5 flex-1 min-h-0 items-stretch">
+          <!-- Left Panel (7 cols): Solid #0E1525 Card, Zero Vertical Seams, Centered Dial, 3 Symmetric Stat Columns -->
+          <div class="col-span-7 card-dark p-5 flex flex-col justify-between min-h-0">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A]">
+                  Historical Daily Mean vs. Reference Configuration
+                </div>
+                <h3 id="cap-active-heading" class="card-title font-display text-[clamp(22px,2.2vw,28px)] font-semibold text-white mt-0.5 num">
+                  Monday Average · 13,197 Fans
+                </h3>
+              </div>
+              <span id="cap-context-badge" class="text-[10.5px] font-semibold px-3 py-1 rounded-full bg-[#141E33] border border-[#C8A96A]/35 text-[#D6B87A] shrink-0">
+                Lowest Midweek Demand
+              </span>
+            </div>
+
+            <!-- Centered Semi-Circular SVG Dial (Zero Inner Ring Collisions, Forced Lining Numerals at y=118 / y=156) -->
+            <div class="flex flex-col items-center justify-center my-auto py-1">
+              <svg id="capacity-dial-svg" viewBox="0 0 420 228" style="width: 100%; max-width: 405px; height: auto; margin: 0 auto; display: block;" role="img" aria-label="Semi-Circular Reference Capacity Ratio Dial">
+                <defs>
+                  <linearGradient id="raysArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#8FBCE6" />
+                    <stop offset="55%" stop-color="#C8A96A" />
+                    <stop offset="100%" stop-color="#E7CE99" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Outer Horological Tick Marks -->
+                <g id="dial-ticks-group"></g>
+
+                <!-- Base Arc Track (Radius 145 around center 210, 184; half-circumference = 455.53) -->
+                <path d="M 65 184 A 145 145 0 0 1 355 184" fill="none" stroke="rgba(255, 255, 255, 0.09)" stroke-width="20" stroke-linecap="butt" />
+
+                <!-- Animated Active Arc Fill -->
+                <path id="capacity-arc-fill" d="M 65 184 A 145 145 0 0 1 355 184" fill="none" stroke="url(#raysArcGrad)" stroke-width="20" stroke-linecap="butt" stroke-dasharray="455.53" stroke-dashoffset="215.31" />
+
+                <!-- Clean Open Center Typography: No Inner Ring Crossing Text, Forced Lining Tabular Numerals -->
+                <text id="dial-pct-text" x="210" y="118" text-anchor="middle" fill="#FFFFFF" font-family="'Sora', sans-serif" font-size="44" font-weight="600" style="font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1;">52.7%</text>
+                <text id="dial-sub-text" x="210" y="156" text-anchor="middle" fill="#8FBCE6" font-family="'Sora', sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.4" style="font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1;">SHARE OF 25,025 CAPACITY</text>
+
+                <!-- Endpoint Reference Labels -->
+                <text x="65" y="210" text-anchor="middle" fill="rgba(244, 241, 234, 0.55)" font-family="'Sora', sans-serif" font-size="11" font-weight="500">0</text>
+                <text id="dial-max-endpoint" x="355" y="210" text-anchor="middle" fill="rgba(214, 184, 122, 0.90)" font-family="'Sora', sans-serif" font-size="11" font-weight="600">25,025</text>
+              </svg>
+
+              <div id="cap-deck-status-pill" class="mt-1 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#141E33] border border-[#8FBCE6]/30 text-[11px] font-medium text-[#8FBCE6] num">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#D6B87A]"></span>
+                <span>Reference Capacity: Upper Deck Closed</span>
+              </div>
+            </div>
+
+            <!-- Symmetric 3-Column Bottom Stat Bar -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Selected Day Average</div>
+                <div id="cap-stat-crowd" class="kpi-value num text-[22px] font-semibold text-white mt-0.5">13,197</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D6B87A]">Unused Reference Seats</div>
+                <div id="cap-stat-unused" class="kpi-value num text-[22px] font-semibold text-[#D6B87A] mt-0.5">11,828</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8FBCE6]">Active Reference Capacity</div>
+                <div id="cap-stat-active" class="kpi-value num text-[22px] font-semibold text-[#8FBCE6] mt-0.5">25,025</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel (5 cols): All 7 Verified Weekday Means + Operational Takeaway -->
+          <div class="col-span-5 flex flex-col justify-between gap-3 min-h-0">
+            <div class="card-dark p-3.5 flex-1 flex flex-col justify-between min-h-0">
+              <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A] mb-1.5">
+                All 7 Verified 4-Season Weekday Means
+              </div>
+              <div id="day-selector-list" class="space-y-1.5 my-auto"></div>
+            </div>
+
+            <div class="card-dark p-3.5 border-l-[3px] border-l-[#D6B87A] shrink-0">
+              <div class="flex items-baseline justify-between gap-2 mb-1">
+                <span class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A]">
+                  Saturday to Monday Gap
+                </span>
+                <span class="num font-display text-[26px] font-semibold text-[#D6B87A] leading-none">7,665</span>
+              </div>
+              <p class="body-copy text-[11.5px] leading-relaxed text-slate-300">
+                Historical averages guide baseline staffing, while upper-deck openings should be driven by live ticket sales, peak dates, and section costs. Historical ratios are reference comparisons, not occupancy forecasts.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Reference Capacity Source: MLB Tropicana Field Guide</span>
+        <span class="num">05 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 6 (GALLERY ALABASTER): WEEKDAYS & OPPONENTS (DASHBOARD 2)
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="6" data-title="Weekdays &amp; Opponents">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            05 / Tableau Dashboard 2: Attendance Patterns
+          </div>
+          <h2 class="slide-title font-display text-[clamp(26px,3vw,36px)] leading-tight font-semibold text-[#0A1628]">
+            Weekdays &amp; Opponents
+          </h2>
+        </div>
+        <span class="num text-[11px] font-semibold px-3 py-1 rounded-full bg-white border border-[#0A1628]/12 text-[#2B5B84] shrink-0">
+          Minimum 6 Games Eligibility Rule
+        </span>
+      </header>
+
+      <div class="slide-body">
+        <div class="grid grid-cols-12 gap-5 flex-1 min-h-0">
+          <!-- Primary Stage: Dashboard 2 PNG -->
+          <div class="col-span-8 flex flex-col min-h-0">
+            <div class="tableau-frame flex-1" data-slot-id="dash2" data-default-src="images/dashboard-2-patterns.png" data-caption="Tableau Dashboard 2: Attendance by Weekday and Eligible Opponents">
+              <img class="tableau-img" alt="Tableau Dashboard 2: Attendance by Weekday and Highest and Lowest Opponent Attendances" />
+              <div class="frame-tools no-print">
+                <button type="button" class="btn-zoom-frame px-2.5 py-1 rounded-md bg-[#070B14] text-[#D6B87A] text-[11px] font-semibold shadow">Zoom</button>
+                <button type="button" class="btn-pick-png px-2.5 py-1 rounded-md bg-white border border-[#0A1628]/20 text-[#0A1628] text-[11px] font-semibold shadow">Load PNG</button>
+              </div>
+              <div class="tableau-fallback-ui text-center p-6 max-w-md">
+                <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-2">Tableau Dashboard 2 Export</div>
+                <div class="font-display text-2xl font-semibold text-[#0A1628] mb-1.5">Attendance Patterns</div>
+                <p class="caption text-xs text-[#4B5A70] mb-4">
+                  Loads automatically from <strong class="text-[#0A1628]">images/dashboard-2-patterns.png</strong> preserving the full 6-game opponent footnote.
+                </p>
+                <button type="button" class="btn-pick-png no-print px-4 py-2 rounded-full bg-[#070B14] text-[#D6B87A] text-xs font-semibold hover:brightness-110 transition">
+                  Select Local PNG
+                </button>
+              </div>
+              <input type="file" accept="image/*" class="hidden local-file-input" />
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-[#4B5A70]">
+              <span>Source: Tableau Export (Attendance Patterns) · Click chart to enlarge</span>
+              <span class="font-medium text-[#2B5B84]">All Four Seasons Selected</span>
+            </div>
+          </div>
+
+          <!-- Right Rail: Interactive 3-Tab Companion Panel -->
+          <div class="col-span-4 card-light p-4 flex flex-col justify-between min-h-0">
+            <div class="flex flex-col min-h-0">
+              <div class="no-print grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 mb-3.5" role="tablist">
+                <button type="button" role="tab" aria-selected="true" class="s6-tab-btn px-2 py-1.5 rounded-md text-[10.5px] font-semibold bg-[#070B14] text-[#D6B87A] transition" data-tab="top5">
+                  Top 5 Eligible
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="s6-tab-btn px-2 py-1.5 rounded-md text-[10.5px] font-semibold text-[#4B5A70] hover:text-[#0A1628] transition" data-tab="bottom5">
+                  Bottom 5 Eligible
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="s6-tab-btn px-2 py-1.5 rounded-md text-[10.5px] font-semibold text-[#4B5A70] hover:text-[#0A1628] transition" data-tab="rule6">
+                  6-Game Rule
+                </button>
+              </div>
+
+              <!-- Tab 1: Top 5 Eligible -->
+              <div id="s6-panel-top5" class="space-y-2.5">
+                <div class="rounded-lg bg-[#070B14] text-white px-3.5 py-2.5 flex items-center justify-between">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D6B87A]">Highest Eligible Draws</span>
+                  <span class="num text-[11px] text-[#8FBCE6]">6+ Games Played</span>
+                </div>
+                <div class="space-y-1.5 num text-[12px]">
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">1. New York Yankees (NYY)</span>
+                    <span class="font-semibold text-[#2B5B84]">21,043</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">2. Cleveland Guardians (CLE)</span>
+                    <span class="font-semibold text-[#2B5B84]">20,428</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">3. Chicago Cubs (CHC)</span>
+                    <span class="font-semibold text-[#2B5B84]">19,795</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">4. San Diego Padres (SDP)</span>
+                    <span class="font-semibold text-[#2B5B84]">18,885</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">5. Cincinnati Reds (CIN)</span>
+                    <span class="font-semibold text-[#2B5B84]">18,339</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: Bottom 5 Eligible -->
+              <div id="s6-panel-bottom5" class="hidden space-y-2.5">
+                <div class="rounded-lg bg-[#EDEAE0] text-[#0A1628] px-3.5 py-2.5 flex items-center justify-between border border-[#0A1628]/12">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A742E]">Lowest Eligible Draws</span>
+                  <span class="num text-[11px] text-[#4B5A70]">6+ Games Played</span>
+                </div>
+                <div class="space-y-1.5 num text-[12px]">
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">Los Angeles Angels (LAA)</span>
+                    <span class="font-semibold text-[#4B5A70]">13,302</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">Houston Astros (HOU)</span>
+                    <span class="font-semibold text-[#4B5A70]">13,188</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">St. Louis Cardinals (STL)</span>
+                    <span class="font-semibold text-[#4B5A70]">12,903</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">Pittsburgh Pirates (PIT)</span>
+                    <span class="font-semibold text-[#4B5A70]">12,850</span>
+                  </div>
+                  <div class="flex items-center justify-between rounded-lg bg-[#F6F4EE] px-3 py-2 border border-[#0A1628]/10">
+                    <span class="font-semibold text-[#0A1628]">Athletics (ATH)</span>
+                    <span class="font-semibold text-[#4B5A70]">12,482</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 3: 6-Game Eligibility Rule -->
+              <div id="s6-panel-rule6" class="hidden space-y-3">
+                <div class="rounded-lg bg-[#070B14] text-white p-3.5">
+                  <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D6B87A] mb-1">Uniform Presentation Cutoff</div>
+                  <p class="body-copy text-[12px] text-slate-200 leading-relaxed">
+                    Every visiting team must appear in at least 6 home games across the selected seasons to enter the opponent ranking.
+                  </p>
+                </div>
+                <div class="rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 p-3.5 space-y-2 text-[12px] text-[#4B5A70]">
+                  <p class="body-copy">
+                    <strong class="text-[#0A1628]">Why Atlanta (ATL) Is Excluded:</strong> Atlanta played only 3 games in Tampa across our sample (all in 2023). It is omitted consistently by the same 6-game threshold rule applied to every club, never manually deleted for high attendance.
+                  </p>
+                  <p class="body-copy">
+                    <strong class="text-[#0A1628]">No Data Discarded:</strong> All short-series games remain included in season, weekday, and promotion calculations.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-[#0A1628]/10 text-[11.5px] text-[#4B5A70]">
+              <strong class="text-[#0A1628]">Scheduling Overlap:</strong> Opponent averages reflect Rays home attendance and still overlap with visiting weekday, season, and promotions.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">06 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 7 (GALLERY ALABASTER): PROMOTIONS & ATTENDANCE (DASHBOARD 3)
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="7" data-title="Promotions &amp; Attendance">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            06 / Tableau Dashboard 3: Promotions &amp; Attendance
+          </div>
+          <h2 class="slide-title font-display text-[clamp(25px,2.9vw,35px)] leading-tight font-semibold text-[#0A1628]">
+            Promotions &amp; Attendance
+          </h2>
+        </div>
+        <span class="num text-[11px] font-semibold px-3 py-1 rounded-full bg-[#070B14] text-[#D6B87A] shrink-0">
+          73 of 80 Documented Promos on Fri-Sun (91.25%)
+        </span>
+      </header>
+
+      <div class="slide-body">
+        <div class="grid grid-cols-12 gap-5 flex-1 min-h-0">
+          <!-- Primary Stage: Dashboard 3 PNG -->
+          <div class="col-span-7 flex flex-col min-h-0">
+            <div class="tableau-frame flex-1" data-slot-id="dash3" data-default-src="images/dashboard-3-promotions.png" data-caption="Tableau Dashboard 3: Promotions by Season and Promotion Schedule">
+              <img class="tableau-img" alt="Tableau Dashboard 3: Promotions by Season and Weekday Promotion Schedule" />
+              <div class="frame-tools no-print">
+                <button type="button" class="btn-zoom-frame px-2.5 py-1 rounded-md bg-[#070B14] text-[#D6B87A] text-[11px] font-semibold shadow">Zoom</button>
+                <button type="button" class="btn-pick-png px-2.5 py-1 rounded-md bg-white border border-[#0A1628]/20 text-[#0A1628] text-[11px] font-semibold shadow">Load PNG</button>
+              </div>
+              <div class="tableau-fallback-ui text-center p-6 max-w-md">
+                <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-2">Tableau Dashboard 3 Export</div>
+                <div class="font-display text-2xl font-semibold text-[#0A1628] mb-1.5">Promotions &amp; Attendance</div>
+                <p class="caption text-xs text-[#4B5A70] mb-4">
+                  Loads automatically from <strong class="text-[#0A1628]">images/dashboard-3-promotions.png</strong> preserving the bottom scheduling caveat note.
+                </p>
+                <button type="button" class="btn-pick-png no-print px-4 py-2 rounded-full bg-[#070B14] text-[#D6B87A] text-xs font-semibold hover:brightness-110 transition">
+                  Select Local PNG
+                </button>
+              </div>
+              <input type="file" accept="image/*" class="hidden local-file-input" />
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-[#4B5A70]">
+              <span>Source: Tableau Export (Promotions and Attendance) · Click chart to enlarge</span>
+              <span class="num font-medium text-[#2B5B84]">80 Documented Promotion Games</span>
+            </div>
+          </div>
+
+          <!-- Right Rail: Interactive 80-Game Timing Filter + 4-Season Comparison Table -->
+          <div class="col-span-5 flex flex-col justify-between gap-3 min-h-0">
+            <!-- Timing Filter Card -->
+            <div class="card-light p-3.5">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#9A742E]">80-Game Timing Filter</span>
+                <span id="promo-share-badge" class="num text-[10.5px] font-semibold text-[#2B5B84]">Fri-Sun: 73 (91.25%)</span>
+              </div>
+
+              <div class="no-print grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F6F4EE] border border-[#0A1628]/10 mb-2.5" role="group" aria-label="Filter Documented Promotion Days">
+                <button type="button" class="promo-filter-btn px-2 py-1 rounded-md text-[10.5px] font-semibold bg-[#070B14] text-[#D6B87A] transition" data-filter="all">All 80 Games</button>
+                <button type="button" class="promo-filter-btn px-2 py-1 rounded-md text-[10.5px] font-semibold text-[#4B5A70] hover:text-[#0A1628] transition" data-filter="weekend">Fri-Sun: 73</button>
+                <button type="button" class="promo-filter-btn px-2 py-1 rounded-md text-[10.5px] font-semibold text-[#4B5A70] hover:text-[#0A1628] transition" data-filter="midweek">Mon-Thu: 7</button>
+              </div>
+
+              <div id="promo-bars-container" class="space-y-1 num"></div>
+            </div>
+
+            <!-- 4-Season Comparison Table -->
+            <div class="card-light p-3.5 flex-1 flex flex-col justify-between">
+              <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.15em] text-[#2B5B84] mb-1.5">
+                4-Season Promotion Comparison
+              </div>
+              <table class="w-full border-collapse text-left text-[11.5px] num">
+                <thead>
+                  <tr class="border-b border-[#0A1628]/15 text-[10px] uppercase tracking-[0.08em] text-[#4B5A70]">
+                    <th class="pb-1.5 font-semibold">Season</th>
+                    <th class="pb-1.5 text-right font-semibold">No Promo Doc.</th>
+                    <th class="pb-1.5 text-right font-semibold">Promo Doc.</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#0A1628]/10">
+                  <tr>
+                    <td class="py-1 font-semibold text-[#0A1628]">2022</td>
+                    <td class="py-1 text-right text-[#4B5A70]">12,323</td>
+                    <td class="py-1 text-right font-semibold text-[#2B5B84]">19,163</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1 font-semibold text-[#0A1628]">2023</td>
+                    <td class="py-1 text-right text-[#4B5A70]">16,100</td>
+                    <td class="py-1 text-right font-semibold text-[#2B5B84]">22,021</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1 font-semibold text-[#0A1628]">2024</td>
+                    <td class="py-1 text-right text-[#4B5A70]">15,502</td>
+                    <td class="py-1 text-right font-semibold text-[#2B5B84]">19,607</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1 font-semibold text-[#0A1628]">2026</td>
+                    <td class="py-1 text-right text-[#4B5A70]">16,298</td>
+                    <td class="py-1 text-right font-semibold text-[#2B5B84]">21,568</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="text-[10.5px] text-[#4B5A70] mt-1.5 leading-snug">
+                Scheduling 73 of 80 promotions on Friday-Sunday overlaps with peak weekend crowds and prevents causal attribution.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">07 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 8 (GALLERY ALABASTER): LIVE TABLEAU PUBLIC STORY (850PX FIX)
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="8" data-title="Live Tableau Public Story">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3 gap-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            07 / Interactive Workbook on Tableau Public
+          </div>
+          <h2 class="slide-title font-display text-[clamp(25px,2.9vw,35px)] leading-tight font-semibold text-[#0A1628]">
+            Live Tableau Public Story
+          </h2>
+        </div>
+
+        <!-- Slide 8 Action Controls -->
+        <div class="no-print flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" id="btn-reload-story" class="px-3 py-1.5 rounded-full bg-white border border-[#0A1628]/18 text-[#0A1628] text-[11px] font-semibold hover:border-[#0A1628] transition">
+            Reload Story
+          </button>
+          <button type="button" id="btn-expand-story" class="px-3 py-1.5 rounded-full bg-[#070B14] text-[#D6B87A] text-[11px] font-semibold hover:brightness-110 transition">
+            Expand Fullscreen (850px)
+          </button>
+          <button type="button" id="btn-toggle-story-fallback" class="px-3 py-1.5 rounded-full bg-white border border-[#0A1628]/18 text-[#0A1628] text-[11px] font-semibold hover:border-[#0A1628] transition">
+            Static Fallback
+          </button>
+          <a href="https://public.tableau.com/views/RaysFinalProject/ImprovingRaysHomeAttendance" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-[#2B5B84] text-white text-[11px] font-semibold hover:brightness-110 transition">
+            Open on Tableau Public &#8599;
+          </a>
+        </div>
+      </header>
+
+      <div class="slide-body gap-2.5">
+        <!-- LIVE EXPLICIT-PIXEL 850PX IFRAME STAGE (Lazy-loaded via requestAnimationFrame when Slide 8 is visible) -->
+        <div id="story-live-wrap" class="flex-1 min-h-0 flex flex-col gap-2">
+          <div id="story-scroll-shell">
+            <!-- Explicit Pixel Container: width: 100%; height: 850px; -->
+            <div id="story-iframe-box">
+              <iframe
+                id="tableau-story-iframe"
+                title="Improving Rays Home Attendance Tableau Public Story"
+                data-story-src="https://public.tableau.com/views/RaysFinalProject/ImprovingRaysHomeAttendance?:toolbar=yes&:tabs=no&:language=en-US&:showVizHome=no&:embed=true"
+                allowfullscreen="true"
+                loading="lazy"
+              ></iframe>
+            </div>
+
+            <!-- Instant Static Fallback Overlay -->
+            <div id="story-static-overlay" class="hidden absolute inset-0 z-20 bg-white p-4 flex flex-col items-center justify-center">
+              <div class="tableau-frame flex-1 w-full" data-slot-id="story-fallback" data-default-src="images/dashboard-1-overview.png" data-caption="Static Fallback: Attendance Overview Dashboard">
+                <img class="tableau-img" alt="Static Fallback: Attendance Overview Dashboard" />
+                <div class="tableau-fallback-ui text-center p-4">
+                  <div class="font-display text-xl font-semibold text-[#0A1628] mb-1">Static Fallback View</div>
+                  <p class="text-xs text-[#4B5A70] mb-3">Displays <strong>images/dashboard-1-overview.png</strong>. Interactive story-point buttons and season filters run in the live Tableau Public view.</p>
+                  <button type="button" class="btn-pick-png no-print px-3.5 py-1.5 rounded-full bg-[#070B14] text-[#D6B87A] text-xs font-semibold">Select Overview PNG</button>
+                </div>
+                <input type="file" accept="image/*" class="hidden local-file-input" />
+              </div>
+              <div class="mt-2 text-[11px] font-medium text-[#2B5B84]">
+                Static fallback active. Click Return to Live Story or Open on Tableau Public for interactive story points and season filters.
+              </div>
+            </div>
+          </div>
+
+          <!-- Chrome / Cookie Handshake Footnote -->
+          <div class="rounded-lg bg-[#EDEAE0] border border-[#0A1628]/12 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4B5A70] shrink-0">
+            <span>
+              <strong class="text-[#0A1628]">Browser Note:</strong> Best viewed in standard Chrome. Strict tracking prevention or third-party cookie blocking in Safari, Brave, or Edge can block Tableau Public's iframe session handshake.
+            </span>
+            <span class="font-semibold text-[#2B5B84]">3 Interactive Story Points · Scroll Inside Frame if Needed</span>
+          </div>
+        </div>
+
+        <!-- PRINT-ONLY STATIC FALLBACK + READABLE URL (Appears ONLY in PDF / Print) -->
+        <div class="print-only flex-1 min-h-0 flex-col gap-2">
+          <div class="flex-1 bg-white border border-[#0A1628]/15 rounded-xl p-3 flex items-center justify-center overflow-hidden">
+            <img src="images/dashboard-1-overview.png" alt="Static Fallback of Tableau Story Overview for Print" style="width: 100%; height: 100%; object-fit: contain;" />
+          </div>
+          <div class="rounded-lg bg-[#EDEAE0] border border-[#0A1628]/15 px-4 py-2 flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-[#0A1628]">Static PDF Fallback (Interactive Story Points &amp; Filters Live Online):</span>
+            <span class="font-semibold text-[#2B5B84]">https://public.tableau.com/views/RaysFinalProject/ImprovingRaysHomeAttendance</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>Live Story: https://public.tableau.com/views/RaysFinalProject/ImprovingRaysHomeAttendance</span>
+        <span class="num">08 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 9 (GALLERY ALABASTER): ANALYTICAL BOUNDARIES & GUARDRAILS
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="9" data-title="Analytical Boundaries &amp; Methodological Guardrails">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            08 / Evidence Discipline &amp; Interpretation Limits
+          </div>
+          <h2 class="slide-title font-display text-[clamp(25px,2.9vw,35px)] leading-tight font-semibold text-[#0A1628]">
+            Analytical Boundaries &amp; Methodological Guardrails
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-white border border-[#0A1628]/12 text-[#2B5B84] shrink-0">
+          Observational Rigor
+        </span>
+      </header>
+
+      <div class="slide-body justify-center">
+        <div class="grid grid-cols-2 gap-4 flex-1 min-h-0 items-stretch">
+          <div class="card-light p-5 border-t-[3px] border-t-[#0A1628] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-1.5">Guardrail 01</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-[#0A1628] mb-2">
+                Association vs. Causation
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-[#4B5A70]">
+                Higher observed attendance on documented promotion dates reflects a historical association between two groups, not proven incremental attendance caused strictly by promotions. Even within weekends, day, season, and opponent differences remain.
+              </p>
+            </div>
+            <div class="pt-2.5 mt-3 border-t border-[#0A1628]/10 text-[11.5px] font-semibold text-[#2B5B84]">
+              Rule: Never convert descriptive gaps into guaranteed causal profit.
+            </div>
+          </div>
+
+          <div class="card-light p-5 border-t-[3px] border-t-[#9A742E] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#9A742E] mb-1.5">Guardrail 02</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-[#0A1628] mb-2">
+                91.25% Fri-Sun Scheduling Overlap
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-[#4B5A70]">
+                Placing 73 of 80 documented promotions on Friday through Sunday ties promotional nights directly to peak weekend demand. With only 7 Monday-Thursday examples across four seasons, weekday lift remains untested in the archive.
+              </p>
+            </div>
+            <div class="pt-2.5 mt-3 border-t border-[#0A1628]/10 text-[11.5px] font-semibold text-[#9A742E]">
+              Rule: Test midweek games directly instead of extrapolating weekend averages.
+            </div>
+          </div>
+
+          <div class="card-light p-5 border-t-[3px] border-t-[#2B5B84] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#2B5B84] mb-1.5">Guardrail 03</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-[#0A1628] mb-2">
+                Documentation Limits
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-[#4B5A70]">
+                "No Promotion Documented" captures what our team verified from official schedules and media guides. It does not prove zero ticket discounts, value packages, or local marketing activations occurred on unmarked dates.
+              </p>
+            </div>
+            <div class="pt-2.5 mt-3 border-t border-[#0A1628]/10 text-[11.5px] font-semibold text-[#2B5B84]">
+              Rule: Log every offer, unit count, and expense in one internal Rays ledger.
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-[#070B14] text-white p-5 border-t-[3px] border-t-[#D6B87A] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A] mb-1.5">Guardrail 04</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-white mb-2">
+                Capacity Reference vs. Forecast
+              </h3>
+              <p class="body-copy text-[13px] leading-relaxed text-slate-300">
+                Dividing historical weekday averages by MLB's 25,025 upper-deck-closed reference capacity illustrates baseline seat headroom, not a future occupancy forecast. Game-day openings still depend on live ticket pacing and section costs.
+              </p>
+            </div>
+            <div class="pt-2.5 mt-3 border-t border-white/10 text-[11.5px] font-semibold text-[#D6B87A]">
+              Rule: Pair historical patterns with live ticketing and full-cost tracking.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">09 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 10 (OBSIDIAN DARK): STRATEGIC RECOMMENDATION (MIDWEEK PILOT)
+         =================================================================== -->
+    <section class="slide slide-dark" data-slide="10" data-title="Strategic Recommendation: Controlled Monday-Thursday Pilot">
+      <header class="slide-header flex items-end justify-between border-b border-[#C8A96A]/25 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A] mb-1">
+            09 / Actionable Operating Proposal
+          </div>
+          <h2 class="slide-title font-display text-[clamp(25px,2.9vw,35px)] leading-tight font-semibold text-white">
+            Strategic Recommendation: Controlled Monday-Thursday Pilot
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#0E1525] border border-[#C8A96A]/30 text-[#D6B87A] shrink-0">
+          Four-Step Test Blueprint
+        </span>
+      </header>
+
+      <div class="slide-body justify-center">
+        <div class="grid grid-cols-4 gap-4 flex-1 min-h-0 items-stretch">
+          <div class="card-dark p-5 border-t-[3px] border-t-[#D6B87A] flex flex-col justify-between">
+            <div>
+              <div class="num w-9 h-9 rounded-full bg-[#D6B87A] text-[#070B14] font-semibold text-xs flex items-center justify-center mb-4">01</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-white leading-snug mb-2.5">
+                Standardized Offer
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300 num">
+                Select one consistent promotional offer for a small batch of Monday-Thursday dates where daily means average 13,197 to 14,051 fans and only 7 promotions were documented across four seasons.
+              </p>
+            </div>
+            <div class="pt-3 mt-4 border-t border-white/10 text-[11px] font-medium text-[#8FBCE6]">
+              Focused Midweek Test Window
+            </div>
+          </div>
+
+          <div class="card-dark p-5 border-t-[3px] border-t-[#8FBCE6] flex flex-col justify-between">
+            <div>
+              <div class="num w-9 h-9 rounded-full bg-[#8FBCE6] text-[#070B14] font-semibold text-xs flex items-center justify-center mb-4">02</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-white leading-snug mb-2.5">
+                Comparable Control Games
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300">
+                Assign the offer randomly across eligible midweek games where practical, or match strictly against non-promoted control dates by weekday, opponent tier, and season timing.
+              </p>
+            </div>
+            <div class="pt-3 mt-4 border-t border-white/10 text-[11px] font-medium text-[#8FBCE6]">
+              Clean Apples-to-Apples Controls
+            </div>
+          </div>
+
+          <div class="card-dark p-5 border-t-[3px] border-t-[#D6B87A] flex flex-col justify-between">
+            <div>
+              <div class="num w-9 h-9 rounded-full bg-[#D6B87A] text-[#070B14] font-semibold text-xs flex items-center justify-center mb-4">03</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-white leading-snug mb-2.5">
+                Full Cost &amp; Net Tracking
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300">
+                Record total incremental promotion spend (including giveaways distributed to baseline fans who would attend anyway), paid tickets sold, discounts, and net in-stadium contribution.
+              </p>
+            </div>
+            <div class="pt-3 mt-4 border-t border-white/10 text-[11px] font-medium text-[#8FBCE6]">
+              No Hidden Giveaway Leakage
+            </div>
+          </div>
+
+          <div class="card-dark p-5 border-t-[3px] border-t-[#8FBCE6] flex flex-col justify-between">
+            <div>
+              <div class="num w-9 h-9 rounded-full bg-[#8FBCE6] text-[#070B14] font-semibold text-xs flex items-center justify-center mb-4">04</div>
+              <h3 class="card-title font-display text-[22px] font-semibold text-white leading-snug mb-2.5">
+                Expand Only If Justified
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300">
+                Audit pilot games against matched control dates before scaling budget. Expand midweek promotional spending only when verified net contribution clears full incremental cost.
+              </p>
+            </div>
+            <div class="pt-3 mt-4 border-t border-white/10 text-[11px] font-medium text-[#D6B87A]">
+              Disciplined Stage-Gate Rule
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">10 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 11 (GALLERY ALABASTER): BREAK-EVEN SCENARIO SIMULATOR
+         =================================================================== -->
+    <section class="slide slide-light" data-slide="11" data-title="Interactive Break-Even Scenario Simulator">
+      <header class="slide-header flex items-end justify-between border-b border-[#0A1628]/12 pb-3 gap-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9A742E] mb-1">
+            10 / Financial Decision Tool
+          </div>
+          <h2 class="slide-title font-display text-[clamp(25px,2.9vw,35px)] leading-tight font-semibold text-[#0A1628]">
+            Interactive Break-Even Scenario Simulator
+          </h2>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-[10.5px] font-semibold px-3 py-1 rounded-full bg-[#070B14] text-[#D6B87A]">
+            Hypothetical Scenarios Only · Not Measured Rays Margins
+          </span>
+          <button type="button" id="btn-reset-sim" class="no-print px-3 py-1 rounded-full bg-white border border-[#0A1628]/18 text-[11px] font-semibold text-[#0A1628] hover:border-[#0A1628] transition">
+            Reset Defaults
+          </button>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="grid grid-cols-12 gap-5 flex-1 min-h-0 items-stretch">
+          <!-- Left Side (6 cols): 4 Interactive Sliders -->
+          <div class="col-span-6 card-light p-5 flex flex-col justify-between gap-3">
+            <!-- Slider 1: C ($35,000 default) -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="sim-cost" class="text-[12px] font-semibold text-[#0A1628]">Total Incremental Promotion Cost (C)</label>
+                <span id="sim-cost-val" class="num text-[14px] font-semibold text-[#9A742E]">$35,000</span>
+              </div>
+              <input id="sim-cost" type="range" min="5000" max="80000" step="1000" value="35000" class="alabaster-slider" />
+              <div class="text-[10.5px] text-[#4B5A70] mt-1">
+                All-Fan Giveaway Rule: Include giveaway costs for every qualifying attendee (including baseline fans who would attend anyway).
+              </div>
+            </div>
+
+            <!-- Slider 2: m ($42 default) -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="sim-margin" class="text-[12px] font-semibold text-[#0A1628]">Net Contribution per Additional Paid Attendee (m)</label>
+                <span id="sim-margin-val" class="num text-[14px] font-semibold text-[#2B5B84]">$42</span>
+              </div>
+              <input id="sim-margin" type="range" min="0" max="80" step="1" value="42" class="alabaster-slider" />
+              <div class="text-[10.5px] text-[#4B5A70] mt-1">
+                Net ticket and in-stadium spend after variable costs and discounts (never double-count promotion costs in both C and m).
+              </div>
+            </div>
+
+            <!-- Slider 3: Hypothetical Lift (900 default) -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="sim-gain" class="text-[12px] font-semibold text-[#0A1628]">Hypothetical Lift Scenario (Fans / Game)</label>
+                <span id="sim-gain-val" class="num text-[14px] font-semibold text-[#0A1628]">900</span>
+              </div>
+              <input id="sim-gain" type="range" min="0" max="2500" step="50" value="900" class="alabaster-slider" />
+              <div class="text-[10.5px] text-[#4B5A70] mt-1">
+                Hypothetical condition to evaluate during the pilot, not a forecast or estimated causal effect.
+              </div>
+            </div>
+
+            <!-- Slider 4: Pilot Games (4 default) -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="sim-games" class="text-[12px] font-semibold text-[#0A1628]">Pilot Games (Monday-Thursday Test Batch)</label>
+                <span id="sim-games-val" class="num text-[14px] font-semibold text-[#2B5B84]">4 Games</span>
+              </div>
+              <input id="sim-games" type="range" min="2" max="12" step="1" value="4" class="alabaster-slider" />
+              <div class="text-[10.5px] text-[#4B5A70] mt-1">
+                Controlled batch measured against matched non-promoted weekday control dates.
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Side (6 cols): Executive Readout Cards -->
+          <div class="col-span-6 flex flex-col justify-between gap-3.5 min-h-0">
+            <div class="grid grid-cols-2 gap-3.5 flex-1">
+              <div class="rounded-xl bg-[#070B14] text-white p-4 border-t-[3px] border-t-[#D6B87A] flex flex-col justify-between">
+                <div>
+                  <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D6B87A]">Break-Even Threshold</div>
+                  <div class="text-[10.5px] text-slate-400 mt-0.5">Formula: Ceiling(C / m)</div>
+                </div>
+                <div id="sim-out-breakeven" class="kpi-value font-display text-[clamp(32px,3.3vw,44px)] font-semibold text-white leading-none my-2">834</div>
+                <div id="sim-out-breakeven-sub" class="text-[11px] text-[#8FBCE6]">Additional paid attendees / game</div>
+              </div>
+
+              <div class="card-light p-4 border-t-[3px] border-t-[#2B5B84] flex flex-col justify-between">
+                <div>
+                  <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#2B5B84]">Scenario Net Impact / Game</div>
+                  <div class="text-[10.5px] text-[#4B5A70] mt-0.5">Formula: (Lift x m) - C</div>
+                </div>
+                <div id="sim-out-net" class="kpi-value font-display text-[clamp(32px,3.3vw,44px)] font-semibold text-emerald-700 leading-none my-2">+$2,800</div>
+                <div id="sim-out-net-sub" class="text-[11px] text-[#4B5A70]">Hypothetical scenario surplus / game</div>
+              </div>
+            </div>
+
+            <!-- Total Pilot Budget Exposure -->
+            <div class="card-light px-5 py-3.5 grid grid-cols-2 gap-4 items-center">
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4B5A70]">Total Pilot Budget Exposure</div>
+                <div id="sim-out-budget" class="kpi-value num text-[26px] font-semibold text-[#9A742E] mt-0.5">$140,000</div>
+              </div>
+              <div class="border-l border-[#0A1628]/12 pl-4">
+                <div class="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#4B5A70]">Total Break-Even Fans Needed</div>
+                <div id="sim-out-total-fans" class="kpi-value num text-[26px] font-semibold text-[#0A1628] mt-0.5">3,336</div>
+              </div>
+            </div>
+
+            <!-- Reference Capacity Headroom Check -->
+            <div id="sim-cap-card" class="rounded-xl bg-[#EDEAE0] border border-[#0A1628]/14 border-l-[4px] border-l-[#2B5B84] px-4 py-3">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#2B5B84]">Reference Capacity Check (Upper Deck Closed)</span>
+                <span id="sim-out-cap-pct" class="num text-[11px] font-semibold text-[#0A1628]">56.3% of 25,025</span>
+              </div>
+              <p id="sim-out-cap-msg" class="text-[11.5px] text-[#0A1628] leading-snug num">
+                Monday average (13,197) + 900 hypothetical lift = 14,097 fans, leaving 10,928 unused reference seats with upper deck closed.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>Illustrative Hypothetical Scenarios Only · Not Measured Rays Financial Data or Causal Forecasts</span>
+        <span class="num">11 / 12</span>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SLIDE 12 (OBSIDIAN DARK): CLIENT DECISION & ARCHITECTURAL CLOSE
+         =================================================================== -->
+    <section class="slide slide-dark" data-slide="12" data-title="Client Decision &amp; Close">
+      <header class="slide-header flex items-end justify-between border-b border-[#C8A96A]/25 pb-3">
+        <div>
+          <div class="eyebrow text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A] mb-1">
+            11 / Client Decision &amp; Next Steps
+          </div>
+          <h2 class="slide-title font-display text-[clamp(26px,3vw,36px)] leading-tight font-semibold text-white">
+            Approved Next Step: Execute a Controlled Monday-Thursday Pilot
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#D6B87A] text-[#070B14] shrink-0">
+          Client: Isaiah Mercado
+        </span>
+      </header>
+
+      <div class="slide-body justify-between gap-4">
+        <!-- 3 Executive Commitment Cards -->
+        <div class="grid grid-cols-3 gap-4 flex-1 min-h-0 items-stretch">
+          <div class="card-dark p-5 border-t-[3px] border-t-[#8FBCE6] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#8FBCE6] mb-2">Commitment 01</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-white leading-snug mb-2">
+                Align Staffing With Live Sales &amp; Configuration
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300">
+                Use four-season weekday and opponent patterns as baseline operational guidance, then make game-day capacity decisions using live ticket pacing and verified seating configurations.
+              </p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-white/10 text-[11px] font-medium text-[#8FBCE6]">
+              Disciplined Resource Allocation
+            </div>
+          </div>
+
+          <div class="card-dark p-5 border-t-[3px] border-t-[#D6B87A] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A] mb-2">Commitment 02</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-white leading-snug mb-2">
+                Launch &amp; Audit the Weekday Pilot
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300">
+                Run a limited Monday-Thursday promotional test with a standardized offer, full cost accounting, and comparable control games. Expand only if verified net contribution justifies the cost.
+              </p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-white/10 text-[11px] font-medium text-[#D6B87A]">
+              Evidence Before Expansion
+            </div>
+          </div>
+
+          <div class="card-dark p-5 border-t-[3px] border-t-[#8FBCE6] flex flex-col justify-between">
+            <div>
+              <div class="num text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#8FBCE6] mb-2">Commitment 03</div>
+              <h3 class="card-title font-display text-[23px] font-semibold text-white leading-snug mb-2">
+                Maintain the Live Tableau Story for Ongoing Review
+              </h3>
+              <p class="body-copy text-[12.5px] leading-relaxed text-slate-300">
+                Keep the published three-point Tableau Story accessible to operations and marketing stakeholders so seasonal filters, weekday gaps, and pilot results can be reviewed continuously.
+              </p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-white/10 text-[11px] font-medium text-[#8FBCE6]">
+              Shared Post-Presentation Resource
+            </div>
+          </div>
+        </div>
+
+        <!-- Balanced Two-Column Architectural Closing Banner -->
+        <div class="card-dark px-7 py-5 border border-[#C8A96A]/40 grid grid-cols-12 items-center gap-6 shrink-0">
+          <!-- Left Column (8 cols): Eyebrow, Sculptural Headline, Hairline-Separated Two-Line Credits -->
+          <div class="col-span-8 min-w-0">
+            <div class="eyebrow text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B87A] mb-1">
+              Presentation Complete · Stillman School of Business
+            </div>
+            <div class="font-display text-[clamp(26px,2.8vw,36px)] leading-tight font-semibold text-white">
+              Thank You. <em class="italic font-normal text-[#D6B87A]">Questions &amp; Discussion</em>
+            </div>
+            <div class="mt-3 pt-3 border-t border-white/10 space-y-1 text-[11.5px] leading-snug">
+              <div>
+                <span class="uppercase tracking-[0.12em] text-[10px] font-semibold text-[#D6B87A] mr-2">Client Role:</span>
+                <span class="font-semibold text-white">Isaiah Mercado</span>
+              </div>
+              <div>
+                <span class="uppercase tracking-[0.12em] text-[10px] font-semibold text-[#8FBCE6] mr-2">Consulting Partners:</span>
+                <span class="text-slate-200">Michael Criscione · Christopher Kennedy · Scott Kirwin · Peter Kotowski · Justin Loretz · Alexander Puente-Duany · Gianluca Trimboli</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (4 cols): Vertical Hairline Divider + Right-Aligned CTA & Caption -->
+          <div class="col-span-4 border-l border-[#C8A96A]/25 pl-6 flex flex-col items-end justify-center text-right gap-2.5">
+            <a href="https://public.tableau.com/views/RaysFinalProject/ImprovingRaysHomeAttendance" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#D6B87A] text-[#070B14] text-xs font-semibold tracking-[0.02em] hover:brightness-105 transition shadow-lg">
+              <span>Open Live Tableau Story &#8599;</span>
+            </a>
+            <div class="text-[11px] text-slate-300 leading-snug">
+              <div>Professor Shokoohyar · BQUA2812</div>
+              <div class="text-slate-400 text-[10.5px]">Seton Hall University · Quantitative Methods</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>BQUA2812 Quantitative Methods · Tampa Bay Rays Home Attendance Strategy</span>
+        <span class="num">12 / 12</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <!-- SUBTLE BOTTOM-CENTER HOVER TRIGGER & RESTORE PILL WHEN DOCK IS HIDDEN -->
+  <div id="restore-bar-zone" class="no-print">
+    <button type="button" id="btn-restore-bar-pill" title="Restore Bottom Control Bar (H)">
+      Show Controls (H)
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       CLEAN PRODUCTION FLOATING FROSTED-GLASS BOTTOM CONTROL DOCK
+       ===================================================================== -->
+  <nav id="bottom-dock" class="no-print select-none" aria-label="Presentation Navigation &amp; Tools">
+    <button type="button" id="btn-prev" title="Previous Slide (Left Arrow)" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center transition" aria-label="Previous Slide">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+    </button>
+    <span id="dock-counter" class="num text-[11.5px] font-semibold px-1.5 text-white">01 / 12</span>
+    <button type="button" id="btn-next" title="Next Slide (Right Arrow or Space)" class="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center transition" aria-label="Next Slide">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+    </button>
+
+    <span class="h-4 w-px bg-white/15 mx-0.5"></span>
+
+    <button type="button" id="btn-toggle-drawer" title="Open Presenter Notes, Timer, Lineup &amp; Q&amp;A (N)" class="px-2.5 py-1 rounded-full hover:bg-white/15 text-[11px] font-medium flex items-center transition">
+      <span>Notes</span><span class="key-hint hidden sm:inline">N</span>
+    </button>
+
+    <button type="button" id="btn-toggle-grid" title="Open Slide Overview Grid (G)" class="px-2.5 py-1 rounded-full hover:bg-white/15 text-[11px] font-medium flex items-center transition">
+      <span>Overview</span><span class="key-hint hidden sm:inline">G</span>
+    </button>
+
+    <button type="button" id="btn-fullscreen" title="Toggle Fullscreen (F)" class="px-2.5 py-1 rounded-full hover:bg-white/15 text-[11px] font-medium flex items-center transition">
+      <span class="hidden md:inline">Fullscreen</span><span class="key-hint">F</span>
+    </button>
+
+    <button type="button" id="btn-print" title="Print or Save 12-Page Landscape PDF" class="px-3 py-1 rounded-full bg-[#D6B87A] text-[#070B14] hover:brightness-105 text-[11px] font-semibold transition">
+      Print / PDF
+    </button>
+
+    <button type="button" id="btn-hide-bar" title="Hide Bottom Bar (H)" class="px-2.5 py-1 rounded-full hover:bg-white/15 text-[11px] font-medium text-slate-300 flex items-center transition">
+      <span class="hidden sm:inline">Hide Bar</span><span class="key-hint">H</span>
+    </button>
+  </nav>
+
+  <!-- =====================================================================
+       4-TAB SLIDE-OVER PRESENTER CONSOLE (N KEY)
+       ===================================================================== -->
+  <aside id="presenter-drawer" class="no-print" aria-label="Presenter Console">
+    <div class="px-5 pt-4 pb-3 border-b border-white/10 shrink-0">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="eyebrow text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A]">Presenter Console</div>
+          <h3 class="font-display text-xl font-semibold text-white leading-tight">Script, Timer, Lineup &amp; Q&amp;A</h3>
+        </div>
+        <button type="button" id="btn-close-drawer" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-lg flex items-center justify-center transition" aria-label="Close Presenter Console">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1 p-1 rounded-lg bg-white/[0.06] border border-white/10" role="tablist">
+        <button type="button" role="tab" aria-selected="true" class="drawer-tab-btn px-1.5 py-1.5 rounded-md text-[10.5px] font-semibold bg-[#D6B87A] text-[#070B14] transition" data-tab="script">Slide Script</button>
+        <button type="button" role="tab" aria-selected="false" class="drawer-tab-btn px-1.5 py-1.5 rounded-md text-[10.5px] font-semibold text-slate-300 hover:text-white transition" data-tab="timer">20:00 Timer</button>
+        <button type="button" role="tab" aria-selected="false" class="drawer-tab-btn px-1.5 py-1.5 rounded-md text-[10.5px] font-semibold text-slate-300 hover:text-white transition" data-tab="lineup">8-Speaker</button>
+        <button type="button" role="tab" aria-selected="false" class="drawer-tab-btn px-1.5 py-1.5 rounded-md text-[10.5px] font-semibold text-slate-300 hover:text-white transition" data-tab="qa">Q&amp;A Prep</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: SLIDE SCRIPT (INCLUDING GIANLUCA'S 90-SECOND TABLE ON SLIDE 8) -->
+    <div id="drawer-tab-script" class="flex-1 overflow-y-auto p-5 space-y-3.5">
+      <div class="rounded-xl bg-[#0E1525] border border-[#C8A96A]/30 px-4 py-3 flex items-center justify-between">
+        <div>
+          <div class="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[#8FBCE6]">Active Speaker</div>
+          <div id="script-speaker-name" class="font-display text-lg font-semibold text-white mt-0.5">Isaiah Mercado</div>
+        </div>
+        <div class="text-right num">
+          <div id="script-slide-label" class="text-xs font-semibold text-[#D6B87A]">Slide 01 / 12</div>
+          <div id="script-clock-block" class="text-[11px] text-slate-300">00:00-01:30 (1.5 min)</div>
+        </div>
+      </div>
+
+      <div id="script-body-container" class="space-y-3 text-[12.5px] leading-relaxed text-slate-200"></div>
+    </div>
+
+    <!-- TAB 2: 20:00 LIVE PACING TIMER -->
+    <div id="drawer-tab-timer" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+      <div class="rounded-xl bg-[#0E1525] border border-[#C8A96A]/35 p-5 text-center space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8FBCE6]">20-Minute Presentation Clock</span>
+          <span id="timer-badge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">Ready</span>
+        </div>
+
+        <div class="py-2">
+          <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">Elapsed Time</div>
+          <div id="timer-elapsed" class="timer-value font-display text-[54px] font-semibold text-white leading-none mt-1">00:00</div>
+          <div id="timer-remaining" class="timer-value text-sm font-medium text-[#D6B87A] mt-2">20:00 remaining of 20:00</div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 pt-1">
+          <button type="button" id="btn-timer-start" class="px-5 py-2 rounded-full bg-[#D6B87A] text-[#070B14] text-xs font-semibold hover:brightness-105 transition">Start Timer</button>
+          <button type="button" id="btn-timer-reset" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium transition">Reset</button>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[#0E1525] border border-white/10 p-4 space-y-2">
+        <div class="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A]">Current Slide Target Block</div>
+        <div id="timer-slide-target" class="text-sm font-semibold text-white num">Slide 01 · Isaiah Mercado · 00:00-01:30</div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Keep one dedicated slide operator advancing slides throughout the presentation. Gianluca runs the live Tableau Story on Slide 8 (90 seconds), then hands control back smoothly.
+        </p>
+      </div>
+    </div>
+
+    <!-- TAB 3: EDITABLE 8-SPEAKER RUN-OF-SHOW (CHRONOLOGICAL 00:00-20:00) -->
+    <div id="drawer-tab-lineup" class="hidden flex-1 flex flex-col min-h-0">
+      <div class="px-5 py-3 bg-[#0E1525] border-b border-white/10 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <span id="lineup-coverage-badge" class="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">8 / 8 Speakers Covered</span>
+          <span id="lineup-total-badge" class="num text-xs font-semibold text-emerald-300">Total: 20.0 / 20.0 min</span>
+        </div>
+        <p id="lineup-note" class="text-[11px] text-slate-400">Chronological 20-minute speaking order (2.5 min per speaker across all 8 team members).</p>
+      </div>
+
+      <div id="lineup-rows-container" class="flex-1 overflow-y-auto px-5 py-3 space-y-2.5"></div>
+
+      <div class="px-5 py-3 border-t border-white/10 bg-[#090F1D] flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-copy-lineup" class="flex-1 px-4 py-2 rounded-full bg-[#D6B87A] text-[#070B14] text-xs font-semibold hover:brightness-105 transition">
+          Copy Schedule
+        </button>
+        <button type="button" id="btn-reset-lineup" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium transition">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 4: ALL 16 ANTICIPATED Q&A CARDS -->
+    <div id="drawer-tab-qa" class="hidden flex-1 overflow-y-auto p-5 space-y-2.5">
+      <p class="text-[11.5px] text-slate-400 mb-2">
+        Click any anticipated question to expand the verified team response.
+      </p>
+      <div id="qa-accordion-list" class="space-y-2"></div>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       SLIDE OVERVIEW GRID MODAL (G KEY)
+       ===================================================================== -->
+  <div id="grid-modal" class="no-print hidden fixed inset-0 z-50 bg-[#04070E]/92 backdrop-blur-md flex items-center justify-center p-6">
+    <div class="w-full max-w-5xl max-h-[88vh] bg-[#090F1D] border border-[#C8A96A]/30 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-2xl font-semibold text-white">Slide Overview Grid</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Select any slide to jump directly. Press Esc or G to close.</p>
+        </div>
+        <button type="button" id="btn-close-grid" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-lg flex items-center justify-center transition">&times;</button>
+      </div>
+      <div id="grid-cards-container" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CLICK-TO-ZOOM IMAGE LIGHTBOX MODAL
+       ===================================================================== -->
+  <div id="lightbox-modal" class="no-print hidden fixed inset-0 z-50 bg-[#04070E]/95 backdrop-blur-md flex flex-col items-center justify-center p-5">
+    <div class="w-full max-w-6xl flex items-center justify-between mb-3 text-white">
+      <div id="lightbox-caption" class="font-display text-xl font-semibold">Tableau Dashboard View</div>
+      <button type="button" id="btn-close-lightbox" class="px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold transition">Close (Esc)</button>
+    </div>
+    <div class="w-full max-w-6xl max-h-[84vh] bg-white rounded-xl p-3 shadow-2xl flex items-center justify-center overflow-hidden">
+      <img id="lightbox-img" src="" alt="Enlarged Tableau Dashboard" class="max-w-full max-h-[80vh] object-contain" />
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       EXPANDED FULLSCREEN LIVE STORY VIEWER MODAL (850PX EXPLICIT HEIGHT)
+       ===================================================================== -->
+  <div id="story-fullscreen-modal" class="no-print hidden fixed inset-0 z-50 bg-[#04070E]/95 backdrop-blur-md flex flex-col p-4">
+    <div class="flex items-center justify-between mb-3 text-white px-2 shrink-0">
+      <div>
+        <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B87A]">Expanded Interactive Viewer</span>
+        <h3 class="font-display text-xl font-semibold">Improving Rays Home Attendance (Tableau Public Story)</h3>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="https://public.tableau.com/views/RaysFinalProject/ImprovingRaysHomeAttendance" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-full bg-[#2B5B84] text-white text-xs font-semibold">Open in New Tab &#8599;</a>
+        <button type="button" id="btn-close-story-modal" class="px-4 py-1.5 rounded-full bg-[#D6B87A] text-[#070B14] text-xs font-semibold">Return to Slide 8 (Esc)</button>
+      </div>
+    </div>
+    <div id="story-modal-stage" class="relative flex-1 bg-white rounded-xl overflow-y-auto overflow-x-hidden shadow-2xl"></div>
+  </div>
+
+  <!-- NON-BLOCKING TOAST NOTIFICATION -->
+  <div id="toast-banner" class="no-print fixed bottom-16 right-5 z-50 px-4 py-2.5 rounded-full bg-[#090F1D] text-white border border-[#C8A96A]/50 shadow-2xl text-xs font-medium items-center gap-2 hidden">
+    <span class="w-2 h-2 rounded-full bg-[#D6B87A] shrink-0"></span>
+    <span id="toast-message"></span>
+  </div>
+
+  <!-- =====================================================================
+       STANDALONE PRESENTATION ENGINE (PRODUCTION BUILD)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         1. VERIFIED DATA & CHRONOLOGICAL 20-MINUTE / 8-SPEAKER RUN-OF-SHOW
+         ------------------------------------------------------------------- */
+      const TEAM_MEMBERS = [
+        'Isaiah Mercado',
+        'Michael Criscione',
+        'Christopher Kennedy',
+        'Scott Kirwin',
+        'Peter Kotowski',
+        'Justin Loretz',
+        'Alexander Puente-Duany',
+        'Gianluca Trimboli'
+      ];
+
+      const STORAGE_LINEUP = 'rays_bqua2812_prod_lineup_v3';
+
+      /* Chronological 00:00-20:00 Presentation Order (2.5 min per speaker) */
+      const DEFAULT_LINEUP = [
+        { slide: 1, title: 'Cover & Client Request', speaker: 'Isaiah Mercado', minutes: 1.5 },
+        { slide: 2, title: 'Business Question & Consulting Scope', speaker: 'Scott Kirwin', minutes: 1.0 },
+        { slide: 3, title: 'Data Architecture & Methodology', speaker: 'Scott Kirwin', minutes: 1.5 },
+        { slide: 4, title: 'Attendance Across Seasons', speaker: 'Peter Kotowski', minutes: 2.5 },
+        { slide: 5, title: 'Capacity & Resource Planning', speaker: 'Justin Loretz', minutes: 2.5 },
+        { slide: 6, title: 'Weekdays & Opponents', speaker: 'Christopher Kennedy', minutes: 2.5 },
+        { slide: 7, title: 'Promotions & Attendance', speaker: 'Michael Criscione', minutes: 2.5 },
+        { slide: 8, title: 'Live Tableau Public Story', speaker: 'Gianluca Trimboli', minutes: 1.5 },
+        { slide: 9, title: 'Analytical Boundaries & Methodological Guardrails', speaker: 'Gianluca Trimboli', minutes: 1.0 },
+        { slide: 10, title: 'Strategic Recommendation: Controlled Monday-Thursday Pilot', speaker: 'Alexander Puente-Duany', minutes: 1.25 },
+        { slide: 11, title: 'Interactive Break-Even Scenario Simulator', speaker: 'Alexander Puente-Duany', minutes: 1.25 },
+        { slide: 12, title: 'Client Decision & Close', speaker: 'Isaiah Mercado', minutes: 1.0 }
+      ];
+
+      /* All 7 Verified 4-Season Weekday Means (Slide 5 Explorer) */
+      const VERIFIED_DAYS = [
+        { id: 'sat', label: 'Saturday Average', avg: 20862, tag: 'Peak Weekend Demand' },
+        { id: 'sun', label: 'Sunday Average', avg: 19435, tag: 'Strong Weekend Demand' },
+        { id: 'fri', label: 'Friday Average', avg: 17275, tag: 'Weekend Opener' },
+        { id: 'thu', label: 'Thursday Average', avg: 14051, tag: 'Midweek High' },
+        { id: 'tue', label: 'Tuesday Average', avg: 13536, tag: 'Midweek Baseline' },
+        { id: 'wed', label: 'Wednesday Average', avg: 13534, tag: 'Midweek Baseline' },
+        { id: 'mon', label: 'Monday Average', avg: 13197, tag: 'Lowest Midweek Demand' }
+      ];
+
+      /* Exact Verified 80-Game Promotion Distribution (Slide 7) */
+      const PROMO_DAYS = [
+        { short: 'Sun', count: 33, group: 'weekend' },
+        { short: 'Sat', count: 27, group: 'weekend' },
+        { short: 'Fri', count: 13, group: 'weekend' },
+        { short: 'Tue', count: 2, group: 'midweek' },
+        { short: 'Wed', count: 2, group: 'midweek' },
+        { short: 'Thu', count: 2, group: 'midweek' },
+        { short: 'Mon', count: 1, group: 'midweek' }
+      ];
+
+      /* Complete 20-Minute Spoken Scripts (Zero Em-Dashes) */
+      const SLIDE_SCRIPTS = {
+        1: [
+          'In this presentation, I am representing the Rays as the client. The question I brought to the consulting team is how we can make better use of our home schedule to improve attendance while being thoughtful about stadium resources and promotion spending.',
+          'A busy Saturday and a quiet Monday create very different operating decisions. We need to consider which games deserve more marketing attention, when extra capacity or staffing makes sense, and how we would decide whether a promotion has earned its cost.',
+          'I asked the team to start with observed attendance across four seasons, explain the limits of the evidence, and finish with a decision we can test. They will walk through seasonal trends, weekday and opponent patterns, the promotion schedule, and our live Tableau Story before I share the client decision.',
+          'Handoff: Scott will start with the business question and the data behind the analysis.'
+        ],
+        2: [
+          'Our consulting question is where the Rays should focus an attendance improvement effort and what evidence would justify expanding it. We structured our work around three pillars: seasonal trends, game context, and promotion distribution.',
+          'We also kept the operating decision separate from the statistical description. An average shows management where to focus attention, rather than promising a fixed attendance gain or future single-game turnout.'
+        ],
+        3: [
+          'The analysis stacks home-game records for 2022, 2023, 2024, and 2026 into one 324-game dataset, with 81 home games per season. We excluded 2025 because home games moved temporarily to smaller Steinbrenner Field.',
+          'Each record is an observed home game with standardized fields: Season Game Number, Attendance, Opponent, Weekday, and Documented Promotion. We use group means alongside game counts so larger schedules never distort comparisons.',
+          'For opponent rankings only, we apply a uniform six-game eligibility threshold without removing games from master totals. Finally, "No Promotion Documented" means public records did not confirm an event, which is kept distinct from proving zero offers existed.',
+          'Handoff: Peter will show what the stacked year-by-year view tells us.'
+        ],
+        4: [
+          'Dashboard 1 places all four seasons on shared axes. Each point represents a home game colored by season, plotted across Season Game Number on the horizontal axis.',
+          'The linear trend lines summarize attendance across each season and stay nearly flat compared with the wide dispersion between individual dates. Even the steepest line in 2026 shows an R-squared of roughly 0.019, explaining less than 2 percent of attendance variation.',
+          'Below, the season averages show clear level shifts: 13,927 in 2022, peaking at 17,781 in 2023, 16,515 in 2024, and 17,469 in 2026. Because attendance fluctuates sharply from game to game without a steady within-season climb, game-level context is where the real operating insight lives.',
+          'Handoff: Justin will connect this variation to stadium capacity and resource planning.'
+        ],
+        5: [
+          'For operations, the practical question is how much stadium capacity to staff and open for a given date. Opening additional sections adds fan access, but also brings staffing, security, cleaning, and utility costs.',
+          'Clicking across all seven verified weekday means illustrates the spread: Saturday averages 20,862 and Sunday 19,435, whereas Monday through Thursday sit tightly between 13,197 and 14,051. That creates a 7,665-fan gap between Saturday and Monday.',
+          'Here, 25,025 represents MLB\'s published Tropicana Field reference capacity with the upper deck closed, compared with 31,042 in the expanded configuration. Toggling between configurations shows historical reference ratios rather than future occupancy forecasts.',
+          'Our recommendation is to use these historical patterns for baseline planning, then base upper-deck opening decisions on live ticket sales, peak demand dates, and incremental section operating costs.',
+          'Handoff: Christopher will now walk through the weekday and opponent comparisons.'
+        ],
+        6: [
+          'Dashboard 2 pairs the weekday breakdown with recurring visiting opponents. Saturday leads at 20,862, Sunday averages 19,435, and Friday averages 17,275, while Monday through Thursday sit substantially lower.',
+          'On the right, we display the five highest and five lowest opponent averages among teams with at least six games in the selected seasons. The Yankees lead eligible opponents at 21,043, followed by Cleveland, the Cubs, San Diego, and Cincinnati, while the Athletics sit lowest at 12,482.',
+          'The six-game cutoff is a uniform presentation eligibility rule applied to every club, which is why Atlanta\'s three-game 2023 visit is omitted from the ranking while remaining in all season, weekday, and promotion totals. Opponent rankings still overlap with weekday and promotion timing.',
+          'Handoff: Michael will show why promotion timing is central to interpreting these differences.'
+        ],
+        7: [
+          'Dashboard 3 compares games with a documented promotion against games with no promotion documented within every season. Documented promotion games averaged higher in all four years: for example, 19,607 versus 15,502 in 2024 and 21,568 versus 16,298 in 2026.',
+          'However, the schedule chart beneath explains why we cannot attribute that gap purely to promotions. Out of 80 documented promotion games, 73 occurred on Friday, Saturday, or Sunday, which is 91.25 percent (33 Sunday, 27 Saturday, 13 Friday). Only 7 occurred Monday through Thursday.',
+          'Because weekends already draw larger crowds, promotion status and weekend scheduling overlap heavily. Combined with the limits of public documentation, this points toward testing weekdays rather than assuming weekend results carry over.',
+          'Handoff: Gianluca will demonstrate the live Tableau Story and walk through our analytical guardrails.'
+        ],
+        8: {
+          intro: 'Run the live 90-second Tableau Story demo directly on Slide 8 (click Static Fallback immediately if classroom Wi-Fi or cookie settings block the iframe; do not troubleshoot on stage):',
+          demoTable: [
+            { time: '00-20s', action: 'Point 1: Attendance Across Seasons', cue: '"The first point compares all 324 stacked home games across four seasons, showing flat within-season trend lines alongside distinct season averages."' },
+            { time: '20-45s', action: 'Point 2: Weekdays & Opponents (hover NYY)', cue: '"Here we inspect weekday patterns beside eligible opponents and check the verified average and game count in the tooltip."' },
+            { time: '45-60s', action: 'Uncheck 2022 once, then restore All', cue: '"Filtering seasons updates both charts and recalculates the 6-game opponent eligibility threshold dynamically. I will restore all four seasons."' },
+            { time: '60-80s', action: 'Point 3: Promotion Timing', cue: '"The final point places seasonal promotion averages right above the weekday schedule, highlighting the 73-of-80 Friday-through-Sunday concentration."' },
+            { time: '80-90s', action: 'Return control to slide operator', cue: '"This live Story stays published so the Rays operations team can explore the evidence after today."' }
+          ]
+        },
+        9: [
+          'Before proposing action, we want to be transparent about what observational comparisons can and cannot prove. First, association is not causation: even restricting comparisons to Friday through Sunday leaves differences across specific days, seasons, and visiting teams.',
+          'Second, 91.25 percent of documented promotions fell on Friday through Sunday, leaving only 7 midweek observations. Third, "No Promotion Documented" reflects verifiable public records rather than proof of zero discounts. Fourth, reference capacity ratios guide baseline planning rather than forecasting future crowds.',
+          'Those guardrails explain why a small, measurable weekday pilot beats guessing.',
+          'Handoff: Alexander will present the pilot design and interactive break-even model.'
+        ],
+        10: [
+          'We recommend a controlled Monday-Thursday promotion pilot because those days show lower average turnout and only 7 documented promotions across four seasons, making them the clearest opportunity to test.',
+          'The blueprint has four steps: run one standardized offer across a small batch of comparable midweek dates; assign randomly or match strictly against comparable control games by weekday, opponent, and timing; track full incremental promotion cost, paid tickets, discounts, and net contribution; and expand only if verified results justify the spend.'
+        ],
+        11: [
+          'To translate the pilot into a financial decision rule, our Break-Even Scenario Simulator computes Ceiling(C / m), dividing total incremental promotion cost by net contribution per additional paid attendee.',
+          'In our illustrative default scenario of $35,000 in promotion cost and $42 net contribution per additional paid fan across 4 pilot games, the team needs 834 extra paid attendees per game to break even. Notice our all-fan giveaway guardrail: if giveaways go to baseline fans who would attend anyway, their unit costs belong inside C without double-counting inside m.',
+          'Adjusting the sliders shows how sensitive the decision is to cost and margin. Any lift value entered here is a hypothetical scenario to test during the pilot, not a forecast or measured Rays profit margin.',
+          'Handoff: Isaiah will close with the client decision.'
+        ],
+        12: [
+          'As the client, I approve moving forward with a limited Monday-Thursday pilot and requiring a complete ledger of costs and comparable control-game results before expanding.',
+          'The analysis shows clear variation across seasons, weekdays, and opponents, while revealing that 91.25 percent of documented promotions occurred Friday through Sunday.',
+          'For stadium operations, I will pair these historical patterns with live ticket pacing and verified seating configurations. For marketing, I will use the pilot and break-even threshold to confirm whether targeted midweek offers earn their cost, while keeping the Tableau Story open for ongoing review.',
+          'Thank you. We are ready for your questions.'
+        ]
+      };
+
+      /* All 16 Anticipated Q&A Cards */
+      const QA_ITEMS = [
+        { q: 'Why did you focus on stacked historical data and trend lines?', a: 'We followed the professor\'s direction to focus on stacked actual attendance across 2022-2024 and 2026 with descriptive trend lines, using observed patterns to design a measurable operational test.' },
+        { q: 'Does a trend line mean this is a forecast?', a: 'No. Here each trend line summarizes an observed within-season relationship across Season Game Number. We do not use it to forecast single future games.' },
+        { q: 'What does a low R-squared (such as 0.019 in 2026) mean?', a: 'It means Season Game Number alone explains very little of the attendance variation across individual games. That motivates examining game context such as weekday, opponent, and promotions.' },
+        { q: 'Why omit the 2025 season?', a: 'Our scope covers the four comparable Tropicana Field seasons (2022, 2023, 2024, and 2026). In 2025, Rays home games moved temporarily to smaller Steinbrenner Field.' },
+        { q: 'Why compare average attendance instead of totals?', a: 'Categories contain different numbers of games. Comparing means measures per-game turnout fairly, while tooltips and tables supply game counts for context.' },
+        { q: 'Why use a minimum of six opponent games?', a: 'It is a uniform presentation eligibility rule to avoid ranking opponents on tiny sample sizes. It is not a claim of statistical significance.' },
+        { q: 'Why is Atlanta absent from the opponent bars?', a: 'Atlanta played only three games in Tampa across our sample (all in 2023) and is excluded consistently by the same six-game rule applied to every team. Its games remain included in season, weekday, and promotion totals.' },
+        { q: 'Why do fewer opponents appear after filtering seasons?', a: 'The six-game threshold is evaluated dynamically within the selected seasons. With fewer seasons checked, fewer opponents reach six games.' },
+        { q: 'Does the 6-game opponent filter affect the promotions dashboard?', a: 'No. The six-game filter applies strictly to the opponent worksheet. The promotions dashboard includes all 324 games.' },
+        { q: 'Did promotions cause the higher observed attendance?', a: 'The observational data cannot establish causation. Concentrating 73 of 80 documented promotions on Friday through Sunday overlaps heavily with weekend demand and visiting opponents.' },
+        { q: 'Why test Monday through Thursday instead of weekends?', a: 'Monday through Thursday show lower observed attendance (13,197 to 14,051) and only 7 documented promotions across four seasons, creating the clearest case for a controlled pilot.' },
+        { q: 'Would a statistically significant t-test prove causation?', a: 'No. A t-test compares group means under statistical assumptions; it does not eliminate scheduling selection bias in an observational calendar.' },
+        { q: 'What is the difference between this website and Tableau Public?', a: 'GitHub Pages hosts this HTML presentation. Tableau Public hosts the live interactive three-point Story embedded on Slide 8, while exported PNGs provide crisp static views and PDF fallbacks.' },
+        { q: 'What if the live Story fails to load in class?', a: 'We immediately click Static Fallback on Slide 8 or Open on Tableau Public in Chrome and continue seamlessly without troubleshooting on stage.' },
+        { q: 'How much profit will the weekday pilot generate?', a: 'We have not claimed a causal attendance lift or measured internal Rays margins. The Break-Even Simulator defines the exact paid-attendance threshold the pilot must clear to justify expansion.' },
+        { q: 'What does 25,025 represent here?', a: 'It is MLB\'s published Tropicana Field reference capacity with the upper deck closed. It provides a documented operational benchmark rather than a future occupancy forecast.' }
+      ];
+
+      /* -------------------------------------------------------------------
+         2. STATE & DOM REFERENCES
+         ------------------------------------------------------------------- */
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const totalSlides = slides.length;
+      let currentSlide = 1;
+      let barHidden = false;
+      let activeDayId = 'mon';
+      let activeRefCapacity = 25025;
+      let activePromoFilter = 'all';
+      let storyLoaded = false;
+      let storyInModal = false;
+      let lineup = loadLineup();
+
+      const topProgressFill = document.getElementById('top-progress-fill');
+      const dockCounter = document.getElementById('dock-counter');
+      const presenterDrawer = document.getElementById('presenter-drawer');
+      const gridModal = document.getElementById('grid-modal');
+      const gridCardsContainer = document.getElementById('grid-cards-container');
+      const lightboxModal = document.getElementById('lightbox-modal');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const storyFullscreenModal = document.getElementById('story-fullscreen-modal');
+      const storyModalStage = document.getElementById('story-modal-stage');
+      const storyScrollShell = document.getElementById('story-scroll-shell');
+      const storyIframeBox = document.getElementById('story-iframe-box');
+      const storyIframe = document.getElementById('tableau-story-iframe');
+      const storyStaticOverlay = document.getElementById('story-static-overlay');
+      const toastBanner = document.getElementById('toast-banner');
+      const toastMessage = document.getElementById('toast-message');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastMessage.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        toastBanner.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+          toastBanner.classList.remove('flex');
+        }, 3000);
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function formatClock(totalMinutes) {
+        const totalSecs = Math.round(totalMinutes * 60);
+        const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0');
+        const secs = String(totalSecs % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+      }
+
+      function getSlideTimeRange(slideNum) {
+        let start = 0;
+        for (let i = 0; i < slideNum - 1; i++) {
+          start += Number(lineup[i] && lineup[i].minutes) || 0;
+        }
+        const dur = Number(lineup[slideNum - 1] && lineup[slideNum - 1].minutes) || 0;
+        return `${formatClock(start)}-${formatClock(start + dur)}`;
+      }
+
+      /* -------------------------------------------------------------------
+         3. HIDEABLE BOTTOM DOCK (H KEY, ?clean=1, & SUBTLE HOVER PILL)
+         ------------------------------------------------------------------- */
+      function setBarHidden(hidden, silent) {
+        barHidden = Boolean(hidden);
+        document.body.classList.toggle('bar-hidden', barHidden);
+        if (!silent) {
+          showToast(barHidden ? 'Bottom bar hidden. Press H or hover bottom center to restore.' : 'Bottom bar restored.');
+        }
+      }
+
+      document.getElementById('btn-hide-bar').addEventListener('click', () => setBarHidden(true, false));
+      document.getElementById('btn-restore-bar-pill').addEventListener('click', () => setBarHidden(false, false));
+
+      /* -------------------------------------------------------------------
+         4. SLIDE 5: INTERACTIVE CAPACITY REFERENCE DIAL (ALL 7 WEEKDAYS)
+         ------------------------------------------------------------------- */
+      function buildDialTicks() {
+        const group = document.getElementById('dial-ticks-group');
+        if (!group) return;
+        const cx = 210;
+        const cy = 184;
+        const totalTicks = 40;
+        let svgStr = '';
+        for (let i = 0; i <= totalTicks; i++) {
+          const angle = Math.PI + (i / totalTicks) * Math.PI;
+          const isMajor = i % 10 === 0;
+          const r1 = isMajor ? 166 : 169;
+          const r2 = isMajor ? 178 : 175;
+          const x1 = (cx + r1 * Math.cos(angle)).toFixed(2);
+          const y1 = (cy + r1 * Math.sin(angle)).toFixed(2);
+          const x2 = (cx + r2 * Math.cos(angle)).toFixed(2);
+          const y2 = (cy + r2 * Math.sin(angle)).toFixed(2);
+          svgStr += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isMajor ? 'rgba(214, 184, 122, 0.58)' : 'rgba(255, 255, 255, 0.16)'}" stroke-width="${isMajor ? '1.6' : '1'}" />`;
+        }
+        group.innerHTML = svgStr;
+      }
+
+      function renderDaySelectors() {
+        const list = document.getElementById('day-selector-list');
+        if (!list) return;
+        const maxRef = 25025;
+        list.innerHTML = VERIFIED_DAYS.map((d) => {
+          const active = d.id === activeDayId;
+          const barPct = Math.min(100, (d.avg / maxRef) * 100).toFixed(1);
+          return `
+            <button type="button" data-day="${d.id}" class="day-sel-btn w-full text-left rounded-lg px-3 py-1.5 border transition ${
+              active
+                ? 'bg-[#141E33] border-[#D6B87A] shadow-md'
+                : 'bg-[#070B14]/70 border-white/10 hover:border-[#8FBCE6]/45'
+            }">
+              <div class="flex items-center justify-between text-[11.5px] mb-1">
+                <span class="font-semibold ${active ? 'text-white' : 'text-slate-200'}">${d.label}</span>
+                <span class="num font-semibold ${active ? 'text-[#D6B87A]' : 'text-[#8FBCE6]'}">${d.avg.toLocaleString()}</span>
+              </div>
+              <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full ${active ? 'bg-gradient-to-r from-[#8FBCE6] to-[#D6B87A]' : 'bg-[#8FBCE6]/60'}" style="width: ${barPct}%;"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.day-sel-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeDayId = btn.dataset.day;
+            renderDaySelectors();
+            updateCapacityDial();
+          });
+        });
+      }
+
+      function updateCapacityDial() {
+        const day = VERIFIED_DAYS.find((d) => d.id === activeDayId) || VERIFIED_DAYS[6];
+        const ratio = Math.min(1, day.avg / activeRefCapacity);
+        const pctStr = ((day.avg / activeRefCapacity) * 100).toFixed(1) + '%';
+        const unused = Math.max(0, activeRefCapacity - day.avg);
+        const arcLength = 455.53;
+        const dashOffset = (arcLength * (1 - ratio)).toFixed(2);
+
+        document.getElementById('cap-active-heading').textContent = `${day.label} · ${day.avg.toLocaleString()} Fans`;
+        document.getElementById('cap-context-badge').textContent = day.tag;
+        document.getElementById('capacity-arc-fill').style.strokeDashoffset = dashOffset;
+        document.getElementById('dial-pct-text').textContent = pctStr;
+        document.getElementById('dial-sub-text').textContent = `SHARE OF ${activeRefCapacity.toLocaleString()} CAPACITY`;
+        document.getElementById('dial-max-endpoint').textContent = activeRefCapacity.toLocaleString();
+
+        const deckPill = document.getElementById('cap-deck-status-pill');
+        deckPill.innerHTML = activeRefCapacity === 25025
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-[#D6B87A]"></span><span>Reference Capacity: Upper Deck Closed</span>'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-[#8FBCE6]"></span><span>Expanded Configuration (+6,017 Reference Seats)</span>';
+
+        document.getElementById('cap-stat-crowd').textContent = day.avg.toLocaleString();
+        document.getElementById('cap-stat-unused').textContent = unused.toLocaleString();
+        document.getElementById('cap-stat-active').textContent = activeRefCapacity.toLocaleString();
+      }
+
+      function initSlide5() {
+        buildDialTicks();
+        renderDaySelectors();
+        updateCapacityDial();
+
+        const capBtns = document.querySelectorAll('.cap-config-btn');
+        capBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeRefCapacity = Number(btn.dataset.cap);
+            capBtns.forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle('bg-[#D6B87A]', active);
+              b.classList.toggle('text-[#070B14]', active);
+              b.classList.toggle('text-slate-300', !active);
+            });
+            updateCapacityDial();
+          });
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         5. SLIDE 6 (3-TAB COMPANION) & SLIDE 7 (80-GAME PROMOTION FILTER)
+         ------------------------------------------------------------------- */
+      function initSlide6Tabs() {
+        const btns = document.querySelectorAll('.s6-tab-btn');
+        const panels = {
+          top5: document.getElementById('s6-panel-top5'),
+          bottom5: document.getElementById('s6-panel-bottom5'),
+          rule6: document.getElementById('s6-panel-rule6')
+        };
+
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            btns.forEach((b) => {
+              const active = b === btn;
+              b.setAttribute('aria-selected', String(active));
+              b.classList.toggle('bg-[#070B14]', active);
+              b.classList.toggle('text-[#D6B87A]', active);
+              b.classList.toggle('text-[#4B5A70]', !active);
+            });
+            Object.keys(panels).forEach((k) => panels[k].classList.toggle('hidden', k !== tab));
+          });
+        });
+      }
+
+      function renderPromoBreakdown() {
+        const container = document.getElementById('promo-bars-container');
+        if (!container) return;
+        const maxCount = 34;
+
+        container.innerHTML = PROMO_DAYS.map((item) => {
+          const pct = ((item.count / 80) * 100).toFixed(1);
+          const barW = Math.max(4, (item.count / maxCount) * 100).toFixed(1);
+          const isWeekend = item.group === 'weekend';
+          const dimmed = activePromoFilter !== 'all' && item.group !== activePromoFilter;
+
+          return `
+            <div class="promo-day-row ${dimmed ? 'is-dimmed' : ''} grid grid-cols-12 items-center gap-2 text-[11px]">
+              <span class="col-span-2 font-semibold ${isWeekend ? 'text-[#0A1628]' : 'text-[#4B5A70]'}">${item.short}</span>
+              <div class="col-span-7 h-3 rounded bg-[#F6F4EE] overflow-hidden">
+                <div class="h-full rounded ${isWeekend ? 'bg-[#0A1628]' : 'bg-[#8FBCE6]'}" style="width: ${barW}%;"></div>
+              </div>
+              <span class="col-span-3 text-right font-semibold ${isWeekend ? 'text-[#0A1628]' : 'text-[#4B5A70]'}">${item.count} (${pct}%)</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function initSlide7Promos() {
+        renderPromoBreakdown();
+        const btns = document.querySelectorAll('.promo-filter-btn');
+        const badge = document.getElementById('promo-share-badge');
+
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activePromoFilter = btn.dataset.filter;
+            btns.forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle('bg-[#070B14]', active);
+              b.classList.toggle('text-[#D6B87A]', active);
+              b.classList.toggle('text-[#4B5A70]', !active);
+            });
+            if (activePromoFilter === 'weekend') badge.textContent = 'Fri-Sun: 73 (91.25%)';
+            else if (activePromoFilter === 'midweek') badge.textContent = 'Mon-Thu: 7 (8.75%)';
+            else badge.textContent = 'Fri-Sun: 73 (91.25%)';
+            renderPromoBreakdown();
+          });
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         6. SLIDE 8: EXPLICIT-PIXEL 850PX LAZY-LOADED TABLEAU PUBLIC STORY
+         ------------------------------------------------------------------- */
+      function ensureStoryIframeLoaded() {
+        if (storyLoaded || !storyIframe) return;
+        const targetSrc = storyIframe.dataset.storySrc;
+        if (!targetSrc) return;
+        storyLoaded = true;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            storyIframe.src = targetSrc;
+          });
+        });
+      }
+
+      function reloadStoryIframe() {
+        if (!storyIframe) return;
+        const targetSrc = storyIframe.dataset.storySrc;
+        storyLoaded = true;
+        storyIframe.src = 'about:blank';
+        requestAnimationFrame(() => {
+          storyIframe.src = targetSrc;
+        });
+        showToast('Reloading live Tableau Public Story...');
+      }
+
+      function openStoryFullscreenModal() {
+        ensureStoryIframeLoaded();
+        storyInModal = true;
+        storyFullscreenModal.classList.remove('hidden');
+        storyModalStage.appendChild(storyIframeBox);
+      }
+
+      function closeStoryFullscreenModal() {
+        if (!storyInModal) return;
+        storyInModal = false;
+        storyScrollShell.insertBefore(storyIframeBox, storyStaticOverlay);
+        storyFullscreenModal.classList.add('hidden');
+      }
+
+      document.getElementById('btn-reload-story').addEventListener('click', reloadStoryIframe);
+      document.getElementById('btn-expand-story').addEventListener('click', openStoryFullscreenModal);
+      document.getElementById('btn-close-story-modal').addEventListener('click', closeStoryFullscreenModal);
+
+      const btnToggleFallback = document.getElementById('btn-toggle-story-fallback');
+      btnToggleFallback.addEventListener('click', () => {
+        const isShowingFallback = !storyStaticOverlay.classList.contains('hidden');
+        storyStaticOverlay.classList.toggle('hidden', isShowingFallback);
+        btnToggleFallback.textContent = isShowingFallback ? 'Static Fallback' : 'Return to Live Story';
+        if (isShowingFallback) ensureStoryIframeLoaded();
+      });
+
+      /* -------------------------------------------------------------------
+         7. SLIDE 11: BREAK-EVEN SCENARIO SIMULATOR ($35K / $42 / 4 / 900)
+         ------------------------------------------------------------------- */
+      function updateBreakEvenSimulator() {
+        const C = Number(document.getElementById('sim-cost').value);
+        const m = Number(document.getElementById('sim-margin').value);
+        const gain = Number(document.getElementById('sim-gain').value);
+        const games = Number(document.getElementById('sim-games').value);
+
+        document.getElementById('sim-cost-val').textContent = `$${C.toLocaleString()}`;
+        document.getElementById('sim-margin-val').textContent = `$${m}`;
+        document.getElementById('sim-gain-val').textContent = `${gain.toLocaleString()}`;
+        document.getElementById('sim-games-val').textContent = `${games} Games`;
+
+        const outBE = document.getElementById('sim-out-breakeven');
+        const outBESub = document.getElementById('sim-out-breakeven-sub');
+        const outNet = document.getElementById('sim-out-net');
+        const outNetSub = document.getElementById('sim-out-net-sub');
+        const outBudget = document.getElementById('sim-out-budget');
+        const outTotalFans = document.getElementById('sim-out-total-fans');
+
+        outBudget.textContent = `$${(C * games).toLocaleString()}`;
+
+        if (m <= 0) {
+          outBE.textContent = 'Not Viable';
+          outBE.className = 'kpi-value font-display text-[clamp(28px,3vw,38px)] font-semibold text-red-400 leading-none my-2';
+          outBESub.textContent = 'Requires positive net contribution (m > $0)';
+          outTotalFans.textContent = 'Not Viable';
+        } else {
+          const threshold = Math.ceil(C / m);
+          outBE.textContent = threshold.toLocaleString();
+          outBE.className = 'kpi-value font-display text-[clamp(32px,3.3vw,44px)] font-semibold text-white leading-none my-2';
+          outBESub.textContent = 'Additional paid attendees / game';
+          outTotalFans.textContent = (threshold * games).toLocaleString();
+        }
+
+        const netImpact = gain * m - C;
+        const sign = netImpact >= 0 ? '+' : '-';
+        outNet.textContent = `${sign}$${Math.abs(netImpact).toLocaleString()}`;
+        if (netImpact >= 0) {
+          outNet.className = 'kpi-value font-display text-[clamp(32px,3.3vw,44px)] font-semibold text-emerald-700 leading-none my-2';
+          outNetSub.textContent = 'Hypothetical scenario surplus / game';
+        } else {
+          outNet.className = 'kpi-value font-display text-[clamp(32px,3.3vw,44px)] font-semibold text-amber-700 leading-none my-2';
+          outNetSub.textContent = 'Hypothetical scenario shortfall / game';
+        }
+
+        const mondayAvg = 13197;
+        const refCap = 25025;
+        const combined = mondayAvg + gain;
+        const headroom = refCap - combined;
+        const capPct = ((combined / refCap) * 100).toFixed(1);
+
+        document.getElementById('sim-out-cap-pct').textContent = `${capPct}% of 25,025`;
+        document.getElementById('sim-out-cap-msg').textContent = headroom >= 0
+          ? `Monday average (13,197) + ${gain.toLocaleString()} hypothetical lift = ${combined.toLocaleString()} fans, leaving ${headroom.toLocaleString()} unused reference seats with upper deck closed.`
+          : `Monday average (13,197) + ${gain.toLocaleString()} hypothetical lift = ${combined.toLocaleString()} fans, exceeding 25,025 reference capacity by ${Math.abs(headroom).toLocaleString()} seats.`;
+      }
+
+      function initSlide11Simulator() {
+        ['sim-cost', 'sim-margin', 'sim-gain', 'sim-games'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', updateBreakEvenSimulator);
+        });
+        document.getElementById('btn-reset-sim').addEventListener('click', () => {
+          document.getElementById('sim-cost').value = 35000;
+          document.getElementById('sim-margin').value = 42;
+          document.getElementById('sim-gain').value = 900;
+          document.getElementById('sim-games').value = 4;
+          updateBreakEvenSimulator();
+        });
+        updateBreakEvenSimulator();
+      }
+
+      /* -------------------------------------------------------------------
+         8. TABLEAU IMAGE FRAMES & CLICK-TO-ZOOM LIGHTBOX
+         ------------------------------------------------------------------- */
+      function openLightbox(src, caption) {
+        if (!src) return;
+        lightboxImg.src = src;
+        lightboxCaption.textContent = caption || 'Tableau Dashboard View';
+        lightboxModal.classList.remove('hidden');
+      }
+
+      function closeLightbox() {
+        lightboxModal.classList.add('hidden');
+      }
+
+      function initTableauFrames() {
+        document.querySelectorAll('.tableau-frame').forEach((frame) => {
+          const defaultSrc = frame.dataset.defaultSrc;
+          const caption = frame.dataset.caption || 'Tableau Dashboard';
+          const img = frame.querySelector('img.tableau-img');
+          const fileInput = frame.querySelector('.local-file-input');
+          const pickBtns = frame.querySelectorAll('.btn-pick-png');
+          const zoomBtn = frame.querySelector('.btn-zoom-frame');
+
+          if (defaultSrc && img) {
+            img.onload = () => frame.classList.add('has-img');
+            img.onerror = () => frame.classList.remove('has-img');
+            img.src = defaultSrc;
+          }
+
+          if (img) {
+            img.addEventListener('click', () => {
+              if (frame.classList.contains('has-img')) openLightbox(img.src, caption);
+            });
+          }
+
+          if (zoomBtn) {
+            zoomBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (frame.classList.contains('has-img')) openLightbox(img.src, caption);
+            });
+          }
+
+          pickBtns.forEach((b) => {
+            b.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (fileInput) fileInput.click();
+            });
+          });
+
+          if (fileInput) {
+            fileInput.addEventListener('change', (e) => {
+              const file = e.target.files && e.target.files[0];
+              if (!file || !file.type.startsWith('image/')) return;
+              const objUrl = URL.createObjectURL(file);
+              img.src = objUrl;
+              frame.classList.add('has-img');
+              showToast(`Loaded "${file.name}" into dashboard frame.`);
+              fileInput.value = '';
+            });
+          }
+        });
+
+        document.getElementById('btn-close-lightbox').addEventListener('click', closeLightbox);
+        lightboxModal.addEventListener('click', (e) => {
+          if (e.target === lightboxModal) closeLightbox();
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         9. PRESENTER CONSOLE: SCRIPT, 20:00 TIMER, 8-SPEAKER LINEUP, 16 Q&A
+         ------------------------------------------------------------------- */
+      function loadLineup() {
+        try {
+          const raw = localStorage.getItem(STORAGE_LINEUP);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === totalSlides) return parsed;
+          }
+        } catch (err) {
+          /* Fallback to default */
+        }
+        return DEFAULT_LINEUP.map((r) => Object.assign({}, r));
+      }
+
+      function saveLineup() {
+        try {
+          localStorage.setItem(STORAGE_LINEUP, JSON.stringify(lineup));
+        } catch (err) {
+          /* Ignore storage limits */
+        }
+      }
+
+      function renderScriptTab() {
+        const entry = lineup[currentSlide - 1] || { speaker: 'Unassigned', minutes: 1.5 };
+        const range = getSlideTimeRange(currentSlide);
+        document.getElementById('script-speaker-name').textContent = entry.speaker;
+        document.getElementById('script-slide-label').textContent = `Slide ${String(currentSlide).padStart(2, '0')} / ${totalSlides}`;
+        document.getElementById('script-clock-block').textContent = `${range} (${entry.minutes} min)`;
+        document.getElementById('timer-slide-target').textContent = `Slide ${String(currentSlide).padStart(2, '0')} · ${entry.speaker} · ${range}`;
+
+        const body = document.getElementById('script-body-container');
+        const content = SLIDE_SCRIPTS[currentSlide];
+
+        if (content && content.demoTable) {
+          const rowsHtml = content.demoTable.map((r) => `
+            <tr class="border-t border-white/10">
+              <td class="num py-2 pr-2 font-semibold text-[#D6B87A] align-top whitespace-nowrap">${r.time}</td>
+              <td class="py-2 pr-2 font-semibold text-[#8FBCE6] align-top">${r.action}</td>
+              <td class="py-2 text-slate-200 align-top">${r.cue}</td>
+            </tr>
+          `).join('');
+          body.innerHTML = `
+            <p class="rounded-xl bg-[#0E1525] border border-white/10 p-3.5">${content.intro}</p>
+            <div class="rounded-xl bg-[#0E1525] border border-[#C8A96A]/30 p-3.5 overflow-x-auto">
+              <div class="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#D6B87A] mb-2">Gianluca's 90-Second Live Story Cue Sheet</div>
+              <table class="w-full border-collapse text-left text-[11.5px] leading-snug">
+                <thead>
+                  <tr class="text-[10px] uppercase tracking-[0.1em] text-slate-400">
+                    <th class="pb-1.5 pr-2 font-semibold">Clock</th>
+                    <th class="pb-1.5 pr-2 font-semibold">Action</th>
+                    <th class="pb-1.5 font-semibold">Spoken Cue</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          const paras = Array.isArray(content) ? content : [];
+          body.innerHTML = paras
+            .map((p) => `<p class="rounded-xl bg-[#0E1525] border border-white/10 p-3.5">${p}</p>`)
+            .join('');
+        }
+      }
+
+      function updateLineupSummary() {
+        const assigned = new Set();
+        let total = 0;
+        lineup.forEach((r) => {
+          if (r.speaker && r.speaker !== 'Unassigned') assigned.add(r.speaker);
+          total += Number(r.minutes) || 0;
+        });
+        const missing = TEAM_MEMBERS.filter((m) => !assigned.has(m));
+        const covBadge = document.getElementById('lineup-coverage-badge');
+        const totBadge = document.getElementById('lineup-total-badge');
+        const noteEl = document.getElementById('lineup-note');
+
+        totBadge.textContent = `Total: ${total.toFixed(2).replace(/\.00$/, '.0')} / 20.0 min`;
+        totBadge.className = Math.abs(total - 20) < 0.05
+          ? 'num text-xs font-semibold text-emerald-300'
+          : 'num text-xs font-semibold text-[#D6B87A]';
+
+        if (missing.length === 0) {
+          covBadge.textContent = '8 / 8 Speakers Covered';
+          covBadge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+          noteEl.textContent = 'Chronological 20-minute speaking order (2.5 min per speaker across all 8 team members).';
+        } else {
+          covBadge.textContent = `${assigned.size} / 8 Speakers Covered`;
+          covBadge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/35';
+          noteEl.textContent = `Unassigned: ${missing.join(', ')}`;
+        }
+        renderScriptTab();
+      }
+
+      function renderLineupEditor() {
+        const container = document.getElementById('lineup-rows-container');
+        if (!container) return;
+        const opts = ['Unassigned'].concat(TEAM_MEMBERS);
+
+        container.innerHTML = lineup.map((row, idx) => {
+          const selectHtml = opts
+            .map((name) => `<option value="${name}" ${row.speaker === name ? 'selected' : ''}>${name}</option>`)
+            .join('');
+          const range = getSlideTimeRange(row.slide);
+
+          return `
+            <div class="rounded-xl bg-[#0E1525] border border-white/10 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" class="lineup-jump-btn text-left text-xs font-semibold text-white hover:text-[#D6B87A] truncate transition" data-slide="${row.slide}">
+                  <span class="num text-[#8FBCE6] mr-1.5">${String(row.slide).padStart(2, '0')}</span>${row.title}
+                </button>
+                <span class="num text-[10px] text-slate-400 shrink-0">${range}</span>
+              </div>
+              <div class="grid grid-cols-12 gap-2 items-center">
+                <div class="col-span-8">
+                  <select data-idx="${idx}" class="lineup-speaker-sel w-full bg-[#070B14] border border-white/15 rounded-lg px-2.5 py-1.5 text-[11.5px] text-white focus:outline-none focus:border-[#D6B87A]">
+                    ${selectHtml}
+                  </select>
+                </div>
+                <div class="col-span-4 flex items-center gap-1.5">
+                  <input type="number" step="0.25" min="0" max="15" value="${row.minutes}" data-idx="${idx}" class="lineup-min-inp num w-full bg-[#070B14] border border-white/15 rounded-lg px-2 py-1.5 text-[11.5px] text-right text-[#D6B87A] font-semibold focus:outline-none focus:border-[#D6B87A]" />
+                  <span class="text-[10.5px] text-slate-400">m</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.lineup-speaker-sel').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            lineup[Number(e.target.dataset.idx)].speaker = e.target.value;
+            saveLineup();
+            updateLineupSummary();
+            buildOverviewGrid();
+          });
+        });
+
+        container.querySelectorAll('.lineup-min-inp').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            lineup[Number(e.target.dataset.idx)].minutes = isNaN(v) || v < 0 ? 0 : v;
+            saveLineup();
+            renderLineupEditor();
+            buildOverviewGrid();
+          });
+        });
+
+        container.querySelectorAll('.lineup-jump-btn').forEach((btn) => {
+          btn.addEventListener('click', () => goToSlide(Number(btn.dataset.slide)));
+        });
+
+        updateLineupSummary();
+      }
+
+      document.getElementById('btn-copy-lineup').addEventListener('click', () => {
+        const lines = [
+          'BQUA2812 Tampa Bay Rays Home Attendance Strategy: 20-Minute Run-of-Show (Monday, November 30, 2026)',
+          ''
+        ];
+        let total = 0;
+        lineup.forEach((row) => {
+          const range = getSlideTimeRange(row.slide);
+          total += Number(row.minutes) || 0;
+          lines.push(`Slide ${String(row.slide).padStart(2, '0')} (${range}, ${row.minutes} min): ${row.speaker} | ${row.title}`);
+        });
+        lines.push('');
+        lines.push(`Total Planned Time: ${total.toFixed(1)} minutes (2.5 min per presenter across 8 members)`);
+        showToast(copyToClipboard(lines.join('\n')) ? 'Copied 8-speaker schedule to clipboard.' : 'Clipboard copy unavailable here.');
+      });
+
+      document.getElementById('btn-reset-lineup').addEventListener('click', () => {
+        lineup = DEFAULT_LINEUP.map((r) => Object.assign({}, r));
+        saveLineup();
+        renderLineupEditor();
+        buildOverviewGrid();
+        showToast('Restored balanced 20-minute 8-speaker schedule.');
+      });
+
+      function renderQaAccordion() {
+        const list = document.getElementById('qa-accordion-list');
+        if (!list) return;
+        list.innerHTML = QA_ITEMS.map((item, idx) => `
+          <div class="rounded-xl bg-[#0E1525] border border-white/10 overflow-hidden">
+            <button type="button" class="qa-toggle-btn w-full text-left px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition" aria-expanded="false">
+              <span class="text-xs font-semibold text-white leading-snug"><span class="num text-[#D6B87A] mr-2">${String(idx + 1).padStart(2, '0')}</span>${item.q}</span>
+              <span class="qa-icon text-[#8FBCE6] text-base leading-none shrink-0">+</span>
+            </button>
+            <div class="qa-answer hidden px-4 pb-3.5 pt-1 text-[12px] leading-relaxed text-slate-300 border-t border-white/10">
+              ${item.a}
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.qa-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const ans = btn.nextElementSibling;
+            const open = !ans.classList.contains('hidden');
+            ans.classList.toggle('hidden', open);
+            btn.setAttribute('aria-expanded', String(!open));
+            btn.querySelector('.qa-icon').textContent = open ? '+' : '-';
+          });
+        });
+      }
+
+      function initDrawerTabs() {
+        const tabs = document.querySelectorAll('.drawer-tab-btn');
+        const panels = {
+          script: document.getElementById('drawer-tab-script'),
+          timer: document.getElementById('drawer-tab-timer'),
+          lineup: document.getElementById('drawer-tab-lineup'),
+          qa: document.getElementById('drawer-tab-qa')
+        };
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.tab;
+            tabs.forEach((t) => {
+              const active = t === tab;
+              t.setAttribute('aria-selected', String(active));
+              t.classList.toggle('bg-[#D6B87A]', active);
+              t.classList.toggle('text-[#070B14]', active);
+              t.classList.toggle('text-slate-300', !active);
+            });
+            Object.keys(panels).forEach((k) => panels[k].classList.toggle('hidden', k !== target));
+          });
+        });
+      }
+
+      /* Live 20:00 Pacing Timer */
+      const TARGET_SECS = 1200;
+      let elapsedSecs = 0;
+      let timerId = null;
+      const elTimerElapsed = document.getElementById('timer-elapsed');
+      const elTimerRemaining = document.getElementById('timer-remaining');
+      const elTimerBadge = document.getElementById('timer-badge');
+      const btnTimerStart = document.getElementById('btn-timer-start');
+
+      function fmtMMSS(s) {
+        const abs = Math.abs(s);
+        return `${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+      }
+
+      function paintTimer() {
+        elTimerElapsed.textContent = fmtMMSS(elapsedSecs);
+        const rem = TARGET_SECS - elapsedSecs;
+        if (rem >= 0) {
+          elTimerRemaining.textContent = `${fmtMMSS(rem)} remaining of 20:00`;
+          elTimerRemaining.className = rem <= 120 ? 'timer-value text-sm font-semibold text-amber-300 mt-2' : 'timer-value text-sm font-medium text-[#D6B87A] mt-2';
+        } else {
+          elTimerRemaining.textContent = `${fmtMMSS(rem)} over 20:00 target`;
+          elTimerRemaining.className = 'timer-value text-sm font-semibold text-red-400 mt-2';
+        }
+      }
+
+      btnTimerStart.addEventListener('click', () => {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+          btnTimerStart.textContent = 'Resume Timer';
+          elTimerBadge.textContent = 'Paused';
+        } else {
+          timerId = setInterval(() => {
+            elapsedSecs += 1;
+            paintTimer();
+          }, 1000);
+          btnTimerStart.textContent = 'Pause Timer';
+          elTimerBadge.textContent = 'Running';
+        }
+      });
+
+      document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        clearInterval(timerId);
+        timerId = null;
+        elapsedSecs = 0;
+        btnTimerStart.textContent = 'Start Timer';
+        elTimerBadge.textContent = 'Ready';
+        paintTimer();
+      });
+
+      /* -------------------------------------------------------------------
+         10. OVERVIEW GRID & SLIDE NAVIGATION
+         ------------------------------------------------------------------- */
+      function buildOverviewGrid() {
+        gridCardsContainer.innerHTML = slides.map((s, idx) => {
+          const num = idx + 1;
+          const isDark = s.classList.contains('slide-dark');
+          const row = lineup[idx] || { speaker: 'Unassigned', minutes: 1.5 };
+          const range = getSlideTimeRange(num);
+
+          return `
+            <button type="button" data-jump="${num}" class="grid-thumb text-left rounded-xl p-4 border transition hover:scale-[1.01] ${
+              isDark
+                ? 'bg-[#0E1525] border-[#C8A96A]/30 text-white'
+                : 'bg-[#F6F4EE] border-[#0A1628]/15 text-[#0A1628]'
+            }">
+              <div class="flex items-center justify-between mb-2">
+                <span class="num text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${isDark ? 'bg-[#D6B87A] text-[#070B14]' : 'bg-[#070B14] text-[#D6B87A]'}">${String(num).padStart(2, '0')}</span>
+                <span class="num text-[10.5px] font-medium ${isDark ? 'text-[#8FBCE6]' : 'text-[#4B5A70]'}">${range}</span>
+              </div>
+              <div class="font-display text-[17px] font-semibold leading-snug mb-1.5">${s.dataset.title}</div>
+              <div class="text-[11px] font-medium ${isDark ? 'text-slate-300' : 'text-[#2B5B84]'}">${row.speaker}</div>
+            </button>
+          `;
+        }).join('');
+
+        gridCardsContainer.querySelectorAll('.grid-thumb').forEach((card) => {
+          card.addEventListener('click', () => {
+            goToSlide(Number(card.dataset.jump));
+            gridModal.classList.add('hidden');
+          });
+        });
+      }
+
+      function goToSlide(num) {
+        if (storyInModal) closeStoryFullscreenModal();
+        currentSlide = Math.max(1, Math.min(totalSlides, num));
+
+        slides.forEach((el, i) => el.classList.toggle('active', i + 1 === currentSlide));
+        dockCounter.textContent = `${String(currentSlide).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+        topProgressFill.style.width = `${(currentSlide / totalSlides) * 100}%`;
+
+        renderScriptTab();
+
+        document.querySelectorAll('.grid-thumb').forEach((card) => {
+          const isCurr = Number(card.dataset.jump) === currentSlide;
+          card.classList.toggle('ring-2', isCurr);
+          card.classList.toggle('ring-[#D6B87A]', isCurr);
+        });
+
+        /* Lazy-load explicit-pixel Tableau Public iframe ONLY after Slide 8 is visible */
+        if (currentSlide === 8) {
+          ensureStoryIframeLoaded();
+        }
+      }
+
+      function nextSlide() {
+        if (currentSlide < totalSlides) goToSlide(currentSlide + 1);
+      }
+
+      function prevSlide() {
+        if (currentSlide > 1) goToSlide(currentSlide - 1);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {
+            showToast('Fullscreen is restricted inside this embedded preview.');
+          });
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      document.getElementById('btn-prev').addEventListener('click', prevSlide);
+      document.getElementById('btn-next').addEventListener('click', nextSlide);
+      document.getElementById('btn-toggle-drawer').addEventListener('click', () => presenterDrawer.classList.toggle('open'));
+      document.getElementById('btn-close-drawer').addEventListener('click', () => presenterDrawer.classList.remove('open'));
+      document.getElementById('btn-toggle-grid').addEventListener('click', () => gridModal.classList.toggle('hidden'));
+      document.getElementById('btn-close-grid').addEventListener('click', () => gridModal.classList.add('hidden'));
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btn-print').addEventListener('click', () => {
+        if (storyInModal) closeStoryFullscreenModal();
+        window.print();
+      });
+
+      /* Keyboard Shortcuts (Suspended Automatically Inside Inputs / Selects) */
+      document.addEventListener('keydown', (e) => {
+        const activeEl = document.activeElement;
+        const tag = activeEl ? activeEl.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+          if (e.key === 'Escape') activeEl.blur();
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          gridModal.classList.add('hidden');
+          closeLightbox();
+          closeStoryFullscreenModal();
+          presenterDrawer.classList.remove('open');
+          return;
+        }
+
+        if (!gridModal.classList.contains('hidden')) {
+          if (e.key.toLowerCase() === 'g') gridModal.classList.add('hidden');
+          return;
+        }
+
+        if (!lightboxModal.classList.contains('hidden') || storyInModal) {
+          return;
+        }
+
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'PageDown':
+          case ' ':
+            e.preventDefault();
+            nextSlide();
+            break;
+          case 'ArrowLeft':
+          case 'PageUp':
+            e.preventDefault();
+            prevSlide();
+            break;
+          case 'h':
+          case 'H':
+            e.preventDefault();
+            setBarHidden(!barHidden, false);
+            break;
+          case 'n':
+          case 'N':
+            e.preventDefault();
+            presenterDrawer.classList.toggle('open');
+            break;
+          case 'g':
+          case 'G':
+            e.preventDefault();
+            gridModal.classList.toggle('hidden');
+            break;
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+          default:
+            break;
+        }
+      });
+
+      /* Touch Swipe Navigation */
+      let touchStartX = 0;
+      const deckStage = document.getElementById('deck-stage');
+      deckStage.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      deckStage.addEventListener('touchend', (e) => {
+        if (currentSlide === 8) return;
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(dx) > 48) {
+          if (dx < 0) nextSlide();
+          else prevSlide();
+        }
+      }, { passive: true });
+
+      /* -------------------------------------------------------------------
+         11. BOOTSTRAP ON LOAD
+         ------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        initSlide5();
+        initSlide6Tabs();
+        initSlide7Promos();
+        initSlide11Simulator();
+        initTableauFrames();
+        initDrawerTabs();
+        renderLineupEditor();
+        renderQaAccordion();
+        buildOverviewGrid();
+        paintTimer();
+        goToSlide(1);
+
+        /* Respect ?clean=1 URL parameter for clean audience / stage mode */
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('clean') === '1') {
+          setBarHidden(true, true);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
